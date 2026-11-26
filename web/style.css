@@ -118,6 +118,13 @@ header p {
   transition: color 0.25s;
 }
 .guide.active i { background: rgb(var(--ivory) / 0.55); }
+
+/* A cube that does not fit: the counts flash warm for a moment. */
+#stage.refuse .guide .count { animation: refuse 0.6s ease-out; }
+@keyframes refuse {
+  0%, 40% { color: #f0a070; transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
 .guide.active .count { color: rgb(var(--ivory) / 0.9); }
 
 /* Under the third line: first the unfold button, then the reading. */

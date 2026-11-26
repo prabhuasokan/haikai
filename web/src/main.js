@@ -9,7 +9,6 @@ import { compose as composeHaiku, TARGETS } from "./composer.js";
 const COLUMNS = 7, ROWS = 3, LAYERS = 2;
 const PITCH = 1.03;
 const FOV = 30;
-const MAX_PER_LINE = 7;
 const IVORY = "#f4e9c6", INK = "#333030", RED = "#b01f2b";
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
@@ -448,11 +447,18 @@ function pick(index, face, line = null) {
   if (cube.inTray) return;
   if (line !== null) {
     activeLine = line;
-  } else if (lines[activeLine].length >= MAX_PER_LINE) {
-    const roomy = lines.findIndex((l) => l.length < MAX_PER_LINE);
-    if (roomy >= 0) activeLine = roomy;
+  } else {
+    // Strict 5-7-5: a cube only lands on a line it fits. Try the active line,
+    // then the ones after it; if it fits nowhere, it stays in the block.
+    const weight = syllables(cube.faces[face]);
+    const home = [0, 1, 2].map((step) => (activeLine + step) % 3).find((i) => hasRoom(i, weight));
+    if (home === undefined) {
+      cube.vel.addScaledVector(cube.pos.clone().normalize(), 2.6);
+      refuse();
+      return;
+    }
+    activeLine = home;
   }
-  if (lines[activeLine].length >= MAX_PER_LINE) return;
 
   // Re-parent from the spinning block to the still world, keeping its pose.
   cube.pos = act(blockRot, cube.pos).add(blockCenter);
@@ -471,6 +477,21 @@ function pick(index, face, line = null) {
     activeLine += 1;
   }
   publish();
+}
+
+const lineSyllables = (i) => lines[i].reduce((sum, c) => sum + syllables(faceText(c)), 0);
+
+/** Whether line `i` can take another cube worth `weight` syllables. */
+function hasRoom(i, weight) {
+  return lines[i].length < TARGETS[i] && lineSyllables(i) + weight <= TARGETS[i];
+}
+
+/** A cube that does not fit: a short buzz and a flash on the line counts. */
+function refuse() {
+  buzz([8, 50, 8]);
+  stage.classList.remove("refuse");
+  void stage.offsetWidth;   // restart the flash if it is already running
+  stage.classList.add("refuse");
 }
 
 function returnToBlock(index, delay = 0) {
@@ -499,6 +520,15 @@ function roll(index, dx, dy) {
     const z = act(rolled, normal).z;
     if (z > bestZ) { bestZ = z; front = f; }
   });
+  // Turning to a longer word must not push the line past its count.
+  const line = lines.findIndex((l) => l.includes(index));
+  const change = syllables(cube.faces[front]) - syllables(cube.faces[cube.frontFace]);
+  if (line >= 0 && lineSyllables(line) + change > TARGETS[line]) {
+    cube.vel.x += Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) * 3 : 0;
+    cube.vel.y -= Math.abs(dx) > Math.abs(dy) ? 0 : Math.sign(dy) * 3;
+    refuse();
+    return;
+  }
   cube.frontFace = front;
   cube.targetRot = frontRotation(front);
   buzz(5);
@@ -573,14 +603,17 @@ let lastComposer = "";
 function validPlan(plan) {
   if (!Array.isArray(plan) || plan.length !== 3) return null;
   const seen = new Set();
-  for (const line of plan) {
-    if (!Array.isArray(line) || line.length === 0 || line.length > MAX_PER_LINE) return null;
+  for (const [i, line] of plan.entries()) {
+    if (!Array.isArray(line) || line.length === 0 || line.length > TARGETS[i]) return null;
     for (const item of line) {
       const ok = Number.isInteger(item?.cube) && Number.isInteger(item?.face)
         && cubes[item.cube] && item.face >= 0 && item.face < 6 && cubes[item.cube].faces[item.face];
       if (!ok || seen.has(item.cube)) return null;
       seen.add(item.cube);
     }
+    // Only an exact 5-7-5 is shown.
+    const count = line.reduce((sum, item) => sum + syllables(cubes[item.cube].faces[item.face]), 0);
+    if (count !== TARGETS[i]) return null;
   }
   return plan;
 }

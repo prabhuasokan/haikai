@@ -112,7 +112,8 @@ enum HaikuComposer {
 
             // The model writes the lines; the syllable counting is done here, where it is exact.
             let candidates = phrases.map { $0.compactMap { byWord[$0] } }
-            if let haiku = fit(candidates, slack: 0) ?? fit(candidates, slack: 1) {
+            // Only an exact 5-7-5 is ever shown.
+            if let haiku = fit(candidates, slack: 0) {
                 log("[composer] haiku: \(haiku.map { $0.map(\.word).joined(separator: " ") }.joined(separator: " / "))")
                 return HaikuPlan(
                     lines: haiku.map { $0.map { ($0.cube, $0.face) } }, source: .appleIntelligence)

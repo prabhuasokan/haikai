@@ -79,17 +79,19 @@ export function compose(inventory) {
       const total = attempt.reduce((sum, c) => sum + c.syllables, 0);
       if (total === target && attempt.length >= 3) line = attempt;
     }
-    if (!line) {
-      // Last resort: any words that add up.
-      line = [];
+    // Last resort: any words that add up exactly.
+    for (let tries = 0; tries < 300 && !line; tries++) {
+      const attempt = [];
       let remaining = target;
       for (const c of [...all].sort(() => Math.random() - 0.5)) {
-        if (remaining <= 0) break;
-        if (c.syllables > remaining || used.has(c.cube) || line.some((l) => l.cube === c.cube)) continue;
-        line.push(c);
+        if (remaining <= 0 || attempt.length >= target) break;
+        if (c.syllables > remaining || used.has(c.cube) || attempt.some((l) => l.cube === c.cube)) continue;
+        attempt.push(c);
         remaining -= c.syllables;
       }
+      if (remaining === 0) line = attempt;
     }
+    line ??= [];
     line.forEach((c) => used.add(c.cube));
     lines.push(line.map(({ cube, face }) => ({ cube, face })));
   }

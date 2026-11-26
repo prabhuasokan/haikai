@@ -56,6 +56,8 @@ final class CubeModel {
     private(set) var isComposing = false
     /// How the last automatic haiku was made; empty until Compose is used.
     private(set) var composerNote = ""
+    /// Bumped each time a cube is refused, to flash the line counts.
+    private(set) var refusals = 0
     /// The reading shown under the haiku after Unfold; empty until asked for.
     private(set) var reading = HaikuReading.empty
     private(set) var isReading = false
@@ -396,10 +398,18 @@ final class CubeModel {
         guard !cubes[index].inTray else { return }
         if let line {
             activeLine = line
-        } else if lines[activeLine].count >= 7, let roomy = lines.firstIndex(where: { $0.count < 7 }) {
-            activeLine = roomy
+        } else {
+            // Strict 5-7-5: a cube only lands on a line it fits. Try the active line,
+            // then the ones after it; if it fits nowhere, it stays in the block.
+            let weight = Syllables.count(cubes[index].faces[face].text)
+            guard let home = (0..<3).map({ (activeLine + $0) % 3 }).first(where: { hasRoom($0, for: weight) })
+            else {
+                cubes[index].vel += simd_normalize(cubes[index].pos) * 2.6
+                refuse()
+                return
+            }
+            activeLine = home
         }
-        guard lines[activeLine].count < 7 else { return }
 
         // Re-parent from the spinning block to the still world, keeping its pose.
         cubes[index].pos = blockCenter + blockRot.act(cubes[index].pos)
@@ -451,10 +461,34 @@ final class CubeModel {
         let front = (0..<6).max { a, b in
             rolled.act(faceNormals[a]).z < rolled.act(faceNormals[b]).z
         } ?? 0
+        // Turning to a longer word must not push the line past its count.
+        let change = Syllables.count(cubes[index].faces[front].text)
+            - Syllables.count(cubes[index].faces[cubes[index].frontFace].text)
+        if let line = lines.firstIndex(where: { $0.contains(index) }),
+           lineSyllables[line] + change > Self.targets[line] {
+            if horizontal {
+                cubes[index].vel.x += translation.width > 0 ? 3 : -3
+            } else {
+                cubes[index].vel.y += translation.height > 0 ? -3 : 3
+            }
+            refuse()
+            return
+        }
         cubes[index].frontFace = front
         cubes[index].targetRot = frontRotation(front)
         publishLines()
         softHaptic.impactOccurred()
+    }
+
+    /// Whether a line can take another cube worth `weight` syllables.
+    private func hasRoom(_ line: Int, for weight: Int) -> Bool {
+        lines[line].count < Self.targets[line] && lineSyllables[line] + weight <= Self.targets[line]
+    }
+
+    /// A cube that does not fit: a warning tap and a flash on the line counts.
+    private func refuse() {
+        refusals += 1
+        UINotificationFeedbackGenerator().notificationOccurred(.warning)
     }
 
     func clear() {

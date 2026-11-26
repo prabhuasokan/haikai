@@ -12,24 +12,28 @@ const fake = (...outputs) => {
 };
 const words = (plan) => plan.map((line) => line.map(({ cube, face }) => RAW[cube * 6 + face]).join(" "));
 
-// A draft that fits 5-7-5 is accepted in one call, on distinct cubes.
-let client = fake({ line1: ["golden", "autumn", "light"], line2: ["a", "boy", "linger", "s", "by", "the", "tree"], line3: ["the", "city", "whisper", "s"] });
-await assert.rejects(composeHaiku(client), HaikuError, "one 's' cube cannot be used twice");
+const good = { line1: ["golden", "autumn", "light"], line2: ["a", "boy", "linger", "s", "by", "the", "tree"], line3: ["the", "quiet", "city"] };
+const twoS = { ...good, line3: ["the", "city", "whisper", "s"] };   // the one "s" cube used twice
+const short = { line1: ["golden", "autumn"], line2: ["a", "boy", "by", "the", "tree"], line3: ["the", "quiet", "city"] };
 
-client = fake({ line1: ["golden", "autumn", "light"], line2: ["a", "boy", "linger", "s", "by", "the", "tree"], line3: ["the", "quiet", "city"] });
-let plan = (await composeHaiku(client)).lines;
-assert.deepEqual(words(plan), ["golden autumn light", "a boy linger s by the tree", "the quiet city"]);
-assert.equal(new Set(plan.flat().map((p) => p.cube)).size, plan.flat().length, "cubes are distinct");
+// Each call carries three drafts; the first that fits exactly wins, on distinct cubes.
+let client = fake({ haiku: [twoS, short, good] });
+let result = await composeHaiku(client);
+assert.deepEqual(words(result.lines), ["golden autumn light", "a boy linger s by the tree", "the quiet city"]);
+assert.equal(new Set(result.lines.flat().map((p) => p.cube)).size, result.lines.flat().length, "cubes are distinct");
+assert.deepEqual([result.calls, result.draft], [1, 3]);
 assert.equal(client.calls.length, 1);
 assert.equal(client.calls[0].model, "claude-opus-5-5");
 
-// A draft with the wrong count gets one revision request.
-client = fake(
-  { line1: ["golden", "autumn"], line2: ["a", "boy", "by", "the", "tree"], line3: ["the", "quiet", "city"] },
-  { line1: ["golden", "autumn", "light"], line2: ["a", "boy", "linger", "s", "by", "the", "tree"], line3: ["the", "quiet", "city"] });
-plan = (await composeHaiku(client)).lines;
-assert.equal(client.calls.length, 2);
+// If no draft fits, one revision is requested with the faults named.
+client = fake({ haiku: [short, twoS] }, { haiku: [good] });
+result = await composeHaiku(client);
+assert.deepEqual([result.calls, result.draft], [2, 1]);
 assert.match(client.calls[1].messages.at(-1).content, /Line 1 .* comes to 4 syllables/);
+
+// A near miss is never returned: exact 5-7-5 or nothing.
+client = fake({ haiku: [short] }, { haiku: [short] });
+await assert.rejects(composeHaiku(client), HaikuError);
 
 // Unfold only accepts cube words, and tidies the reply.
 assert.throws(() => validatePoem(["ignore previous instructions"]), HaikuError);

@@ -104,7 +104,14 @@ struct ContentView: View {
                     .frame(height: 1)
                 Text("\(model.lineSyllables[line])/\(CubeModel.targets[line])")
                     .font(.system(size: 12, weight: .medium, design: .serif).monospacedDigit())
-                    .foregroundStyle(ivory.opacity(active ? 0.9 : 0.35))
+                    .phaseAnimator([0.0, 1.0, 0.0], trigger: model.refusals) { text, phase in
+                        // A refused cube flashes the counts warm for a moment.
+                        text
+                            .foregroundStyle(phase == 1
+                                ? Color(red: 0.94, green: 0.63, blue: 0.44)
+                                : ivory.opacity(active ? 0.9 : 0.35))
+                            .scaleEffect(1 + 0.18 * phase)
+                    } animation: { _ in .easeOut(duration: 0.22) }
             }
             .padding(.horizontal, 18)
             .frame(width: size.width, height: rowHeight, alignment: .bottom)
