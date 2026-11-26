@@ -8,15 +8,15 @@ const MODEL = "claude-opus-5-5";
 const TARGETS = [5, 7, 5];
 const MAX_WORDS_PER_LINE = 7;
 const OFFERED_CUBES = 28;
-const SUFFIXES = new Set(["s", "ly"]);
 const CONNECTORS = new Set([
   "the", "a", "my", "your", "our", "any", "every", "this", "that", "of", "to", "in", "on", "at",
   "with", "from", "under", "into", "through", "by", "over", "between", "without", "like", "for",
   "until", "you", "me", "we", "us", "i", "her", "him", "they", "it", "who", "and", "but", "so",
-  "if", "when", "as", "or", "is", "are", "was", "be", "has", "will", "not", "no",
+  "if", "when", "as", "or", "she", "he", "his", "its", "all", "those", "which", "before", "after",
+  "across", "around", "along", "up", "down", "here", "there", "so",
 ]);
 
-/** Every face a haiku can use: plain words plus the "s" and "ly" suffix cubes. */
+/** Every face a haiku can use: plain single words. */
 const CANDIDATES = RAW.map((text, index) => ({
   text,
   word: text.toLowerCase(),
@@ -25,7 +25,7 @@ const CANDIDATES = RAW.map((text, index) => ({
   syllables: syllables(text),
 })).filter(({ text, word }) => {
   if (!/^[A-Za-z]+$/.test(text) || isPrompt(text)) return false;
-  return text.length > 1 || ["a", "i"].includes(word) || SUFFIXES.has(word);
+  return text.length > 1 || ["a", "i"].includes(word);
 });
 
 const BY_WORD = new Map();
@@ -52,7 +52,7 @@ What makes a haiku, in order of importance:
 3. A hint of season, weather or time of day when the words allow it.
 4. The count: line 1 has 5 syllables, line 2 has 7, line 3 has 5.
 
-The cubes carry love-poem words, so the feeling is tender, but avoid greeting-card sentiment; prefer the specific and slightly surprising.`;
+The cubes carry love-poem words, some of them sensual, so the feeling is intimate and tender. Avoid greeting-card sentiment; prefer the specific and slightly surprising. Vary your subjects: do not default to the same setting or image.`;
 
 function composePrompt(offer) {
   const listing = offer
@@ -63,9 +63,8 @@ function composePrompt(offer) {
 Rules of the cubes:
 - A cube shows one face at a time, so use AT MOST ONE word from each row. This is the rule most easily broken: before you answer, check that no two of your words come from the same row.
 - A word that appears in two rows can be used twice, once from each.
-- Small connecting words (the, of, in, my, and) are there so the lines can be grammatical; use them.
-- "s" and "ly" are suffix cubes. Place one directly after a word to make a plural, a verb ending or an adverb ("whisper" then "s" reads as "whispers"). "s" adds no syllable; "ly" adds one. Use each at most once, and only where it makes a real word.
-- Do not invent, alter or join words in any other way.
+- Small connecting words (the, of, in, my, so) are there so the lines can be grammatical; use them.
+- Use every word exactly as printed. Do not invent, alter, pluralise or join words: if the list has "sees" but not "see", write the line so that "sees" is right.
 
 Give each line as a list of the words in order.
 
@@ -107,7 +106,6 @@ function problems(lines) {
     }
     if (line.length < 2) issues.push(`Line ${i + 1} needs at least two words.`);
     if (line.length > MAX_WORDS_PER_LINE) issues.push(`Line ${i + 1} has more than ${MAX_WORDS_PER_LINE} cubes.`);
-    if (SUFFIXES.has(line[0])) issues.push(`Line ${i + 1} starts with a suffix cube, which must follow a word.`);
   });
   if (!assignCubes(lines)) {
     // Name the clash when it is a simple one: two words that live on the same single cube.
@@ -145,7 +143,7 @@ export async function composeHaiku(client) {
   // A random two-thirds of the cubes per request: plenty to write with, less to
   // weigh, and a different palette every time.
   const offer = shuffled([...byCube.values()]).slice(0, OFFERED_CUBES).map((faces) => {
-    const always = faces.filter((c) => CONNECTORS.has(c.word) || SUFFIXES.has(c.word));
+    const always = faces.filter((c) => CONNECTORS.has(c.word));
     return [...new Map([...always, ...shuffled(faces).slice(0, 3)].map((c) => [c.word, c])).values()];
   });
 
@@ -156,6 +154,7 @@ export async function composeHaiku(client) {
 
   // One call normally settles it. A second call, with the faults named, is the
   // backstop. Only an exact 5-7-5 is ever returned.
+  const usage = { input: 0, output: 0 };
   for (let call = 1; call <= 2; call++) {
     const response = await client.messages.parse({
       model: MODEL,
@@ -164,6 +163,8 @@ export async function composeHaiku(client) {
       messages,
       output_config: { effort: "low", format: zodOutputFormat(Haiku) },
     });
+    usage.input += response.usage?.input_tokens ?? 0;
+    usage.output += response.usage?.output_tokens ?? 0;
     if (response.stop_reason === "refusal") throw new HaikuError("The model declined to compose.");
     const draft = response.parsed_output;
     if (!draft) throw new HaikuError("The model's reply could not be read.");
@@ -171,7 +172,7 @@ export async function composeHaiku(client) {
     const lines = [draft.line1, draft.line2, draft.line3];
     const issues = problems(lines);
     console.info(`[compose] call ${call}: ${lines.map((l) => l.join(" ")).join(" / ")}${issues.length ? ` -> ${issues.join(" ")}` : " -> fits"}`);
-    if (issues.length === 0) return { lines: assignCubes(lines), calls: call };
+    if (issues.length === 0) return { lines: assignCubes(lines), words: lines, calls: call, usage };
     messages.push(
       { role: "assistant", content: response.content },
       { role: "user", content: `Close, but it does not fit the cubes yet:\n- ${issues.join("\n- ")}\nRevise the haiku so every line fits exactly, keeping it natural.` },

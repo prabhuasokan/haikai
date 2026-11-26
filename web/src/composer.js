@@ -1,6 +1,6 @@
 // Rule-based haiku composer for the browser: picks words by rough grammatical
 // role so that three lines land on 5, 7 and 5 syllables, one face per cube.
-import { FACES_PER_CUBE, isPrompt, syllables } from "./words.js";
+import { isPrompt, syllables } from "./words.js";
 
 export const TARGETS = [5, 7, 5];
 
@@ -14,29 +14,30 @@ for (const w of ["and", "but", "so", "if", "when", "as", "or"]) FUNCTION_WORDS[w
 const ADVERBS = new Set(["never", "always", "tonight", "again", "forever", "still", "almost",
   "softly", "slowly", "soon", "once", "now", "then", "here", "there", "tomorrow", "yesterday", "maybe"]);
 
-// Rough roles for the real cube words.
+// Rough roles for the cube words. Words not listed are left out of the
+// fallback composer.
 const LEXICON = {};
 for (const w of ["couple", "vacation", "stroll", "care", "beauty", "space", "picture", "light", "man", "woman",
   "boy", "girl", "lips", "surprise", "curve", "heat", "sun", "tongue", "comfort", "match", "love", "music",
-  "home", "room"]) LEXICON[w] = "noun";
+  "home", "room", "finger", "spirit", "drink", "poem", "position", "thing", "crush", "moon", "skin", "pain",
+  "hair", "clothes", "heart", "dress", "wine", "sheets", "breakfast", "fling", "gaze", "aroma", "dinner",
+  "passion", "ache", "affair", "flame", "chocolate", "partner", "spark", "promise", "taste", "longing",
+  "senses", "gift"]) LEXICON[w] = "noun";
 for (const w of ["soars", "pretend", "sees", "looks", "takes", "desires", "turn", "ravish", "shouted", "hummed",
-  "dreamed", "held"]) LEXICON[w] = "verb";
+  "dreamed", "held", "have", "hurt", "tease", "sings", "caresses", "slip", "went", "spent", "wants", "explore",
+  "enter", "join", "holds", "stay", "please", "ruffle", "shines"]) LEXICON[w] = "verb";
 for (const w of ["damp", "happy", "giving", "naked", "floral", "bold", "strong", "hard", "bright", "sweaty",
-  "sweet", "bitter", "kind", "nocturnal", "tasty", "knowing", "warm", "full", "dreamy", "icy"]) LEXICON[w] = "adjective";
+  "sweet", "bitter", "kind", "nocturnal", "tasty", "knowing", "warm", "full", "dreamy", "icy", "cute", "ready",
+  "free", "fleeting", "excited", "tired", "yearning", "glistening", "edible", "open", "able", "soft",
+  "delicious", "near", "lazy", "electric", "wise", "dark", "lithe", "untried", "needed", "burning", "touching",
+  "waiting", "resting"]) LEXICON[w] = "adjective";
 for (const w of ["up", "down", "around", "along", "here", "there", "so"]) LEXICON[w] = "adverb";
 for (const w of ["across", "before", "after"]) LEXICON[w] = "preposition";
-for (const w of ["his", "those", "all"]) LEXICON[w] = "determiner";
+for (const w of ["his", "those", "all", "its"]) LEXICON[w] = "determiner";
+for (const w of ["she", "he"]) LEXICON[w] = "pronoun";
 
-// The remaining placeholder cubes are laid out in columns: nouns second, verbs
-// third, describing words fifth.
-const COLUMN_KINDS = [null, "noun", "verb", null, "adjective", null];
-const FIRST_PLACEHOLDER_CUBE = 21;
-
-function kindOf(word, cube, column) {
-  if (LEXICON[word]) return LEXICON[word];
-  if (FUNCTION_WORDS[word]) return FUNCTION_WORDS[word];
-  if (ADVERBS.has(word)) return "adverb";
-  return cube >= FIRST_PLACEHOLDER_CUBE ? COLUMN_KINDS[column] ?? null : null;
+function kindOf(word) {
+  return LEXICON[word] ?? FUNCTION_WORDS[word] ?? (ADVERBS.has(word) ? "adverb" : null);
 }
 
 const SHORT_TEMPLATES = [
@@ -69,7 +70,7 @@ export function compose(inventory) {
       const isFragment = (text.length === 1 && !["a", "i"].includes(text.toLowerCase())) || ["ly", "s"].includes(text);
       if (!isWord || isPrompt(text) || isFragment) return;
       const word = text.toLowerCase();
-      all.push({ word, cube, face, syllables: syllables(text), kind: kindOf(word, cube, face % FACES_PER_CUBE) });
+      all.push({ word, cube, face, syllables: syllables(text), kind: kindOf(word) });
     });
   });
 

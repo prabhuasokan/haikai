@@ -3,7 +3,8 @@
 export const FACES_PER_CUBE = 6;
 
 export const RAW = [
-  // Cubes 1-21: the real set, first layer. A sixth face left out of the list is blank.
+  // The real set. Word cubes carry five words and one blank face.
+  // Cubes 1-21: the first layer.
   "up", "down", "around", "across", "along", "",
   "damp", "happy", "giving", "naked", "floral", "",
   "couple", "soars", "vacation", "stroll", "pretend", "",
@@ -25,28 +26,28 @@ export const RAW = [
   "warm", "full", "dreamy", "full", "icy", "",
   "music", "home", "room", "here", "there", "",
   "ROMANCE", "MY LOVE", "THAT NIGHT", "THIS WEEKEND", "OUR DATE", "OUR LIFE",
-  // Cubes 22-42: placeholders until the second layer is transcribed.
-  "winter", "snow", "drift", "into", "pale", "WITH APOLOGIES",
-  "spring", "bed", "linger", "was", "naked", "oh",
-  "autumn", "fire", "tremble", "if", "drunk", "more",
-  "sun", "wind", "chase", "through", "electric", "less",
-  "bird", "song", "forget", "by", "hungry", "now",
-  "tree", "leaf", "grow", "be", "honest", "then",
-  "train", "road", "leave", "until", "lonely", "here",
-  "skin", "breath", "want", "it", "secret", "there",
-  "mouth", "smile", "said", "this", "crooked", "THANK YOU FOR",
-  "home", "door", "come", "that", "empty", "soon",
-  "sugar", "salt", "pour", "as", "bitter", "once",
-  "book", "word", "read", "or", "true", "DEAR",
-  "clock", "hour", "slip", "not", "early", "tomorrow",
-  "dress", "shoes", "spin", "they", "velvet", "yesterday",
-  "ocean", "wave", "swim", "over", "endless", "almost",
-  "piano", "drum", "hum", "will", "loud", "softly",
-  "cloud", "thunder", "shine", "between", "heavy", "slowly",
-  "honey", "peach", "bloom", "without", "ripe", "FOREVER YOURS",
-  "ghost", "mirror", "vanish", "who", "beautiful", "why",
-  "dog", "cat", "sleep", "has", "happy", "s",
-  "baby", "darling", "fool", "every", "perfect", "ly",
+  // Cubes 22-42: the second layer.
+  "finger", "spirit", "drink", "poem", "position", "",
+  "cute", "thing", "ready", "free", "fleeting", "",
+  "excited", "have", "tired", "hurt", "crush", "",
+  "moon", "skin", "pain", "hair", "clothes", "",
+  "heart", "dress", "wine", "tease", "sheets", "",
+  "yearning", "sings", "caresses", "slip", "went", "",
+  "us", "me", "she", "he", "my", "",
+  "breakfast", "fling", "gaze", "spent", "aroma", "",
+  "glistening", "edible", "open", "able", "soft", "",
+  "delicious", "near", "lazy", "electric", "wise", "",
+  "dinner", "dark", "lithe", "untried", "passion", "",
+  "needed", "burning", "wants", "touching", "being", "",
+  "explore", "enter", "waiting", "join", "holds", "",
+  "ache", "affair", "flame", "chocolate", "partner", "",
+  "spark", "stay", "please", "ruffle", "promise", "",
+  "resting", "taste", "longing", "spanking", "senses", "",
+  "between", "under", "over", "on", "in", "",
+  "she", "our", "he", "her", "his", "",
+  "we", "we", "we", "I", "I", "",
+  "me", "its", "you", "which", "I", "",
+  "into", "for", "with", "shines", "gift", "",
 ];
 
 /** Prompt faces ("OUR DATE") are printed in red capitals. */
@@ -76,6 +77,7 @@ const SYLLABLE_OVERRIDES = {
   ode: 1, like: 1, are: 1, little: 2, yesterday: 3, tomorrow: 3, request: 2,
   date: 1,
   tongue: 1, "etc.": 4, "-esque": 1, hmmmm: 1,
+  poem: 2, being: 2, chocolate: 2,
 };
 
 export function syllables(text) {
@@ -95,7 +97,7 @@ export function syllables(text) {
   const silentE = key.endsWith("e") && !key.endsWith("le") && !"aeiouy".includes(key.at(-2));
   if (silentE && count > 1) count--;
   // "hummed" and "takes" keep their e silent; "shouted" and "kisses" do not.
-  const silentEd = key.endsWith("ed") && !"td".includes(key.at(-3));
+  const silentEd = key.endsWith("ed") && !"tdaeiouy".includes(key.at(-3));
   const silentEs = key.endsWith("es") && !"sxzcg".includes(key.at(-3)) && !key.endsWith("shes") && !key.endsWith("ches");
   if ((silentEd || silentEs) && count > 1) count--;
   return Math.max(count, /[a-z]/.test(key) ? 1 : 0);
