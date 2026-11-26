@@ -53,19 +53,22 @@ What makes a haiku, in order of importance:
 
 The cubes carry love-poem words, so the feeling is tender, but avoid greeting-card sentiment; prefer the specific and slightly surprising.`;
 
-function composePrompt(vocabulary) {
-  const listing = vocabulary.map((c) => `${c.word}(${c.syllables})`).join(", ");
-  return `Write one haiku using ONLY the words below. The number after each word is its syllable count on the cubes: add them up so the lines come to exactly 5, 7 and 5.
+function composePrompt(offer) {
+  const listing = offer
+    .map((faces, i) => `cube ${i + 1}: ${faces.map((c) => `${c.word}(${c.syllables})`).join(", ")}`)
+    .join("\n");
+  return `Write one haiku using ONLY the words below. Each row is one cube, showing some of its faces. The number after each word is its syllable count on the cubes: add them up so the lines come to exactly 5, 7 and 5.
 
 Rules of the cubes:
-- Each word can be used at most once.
+- A cube shows one face at a time, so use AT MOST ONE word from each row. This is the rule most easily broken: before you answer, check that no two of your words come from the same row.
+- A word that appears in two rows can be used twice, once from each.
 - Small connecting words (the, of, in, my, and) are there so the lines can be grammatical; use them.
 - "s" and "ly" are suffix cubes. Place one directly after a word to make a plural, a verb ending or an adverb ("whisper" then "s" reads as "whispers"). "s" adds no syllable; "ly" adds one. Use each at most once, and only where it makes a real word.
 - Do not invent, alter or join words in any other way.
 
 Give each line as a list of the words in order.
 
-Words: ${listing}`;
+${listing}`;
 }
 
 /** Each word mapped to a different cube, or null if the cubes cannot supply them. */
@@ -106,7 +109,22 @@ function problems(lines) {
     if (SUFFIXES.has(line[0])) issues.push(`Line ${i + 1} starts with a suffix cube, which must follow a word.`);
   });
   if (!assignCubes(lines)) {
-    issues.push("Some word is used more often than the cubes can supply. Use each word once.");
+    // Name the clash when it is a simple one: two words that live on the same single cube.
+    const words = [...new Set(lines.flat())];
+    const onlyCube = (word) => {
+      const cubes = new Set((BY_WORD.get(word) ?? []).map((c) => c.cube));
+      return cubes.size === 1 ? [...cubes][0] : null;
+    };
+    const clashes = [];
+    for (let a = 0; a < words.length; a++) {
+      for (let b = a + 1; b < words.length; b++) {
+        const cube = onlyCube(words[a]);
+        if (cube !== null && cube === onlyCube(words[b])) clashes.push(`"${words[a]}" and "${words[b]}"`);
+      }
+    }
+    issues.push(clashes.length
+      ? `These words are faces of the same cube, so only one of each pair can be used: ${clashes.join("; ")}.`
+      : "Two of the words come from the same cube, or a word is used more often than the cubes supply. Use at most one word from each row.");
   }
   return issues;
 }
@@ -123,19 +141,15 @@ export async function composeHaiku(client) {
     if (!byCube.has(c.cube)) byCube.set(c.cube, []);
     byCube.get(c.cube).push(c);
   }
-  const offered = new Map();
-  for (const faces of byCube.values()) {
+  const offer = shuffled([...byCube.values()]).map((faces) => {
     const always = faces.filter((c) => CONNECTORS.has(c.word) || SUFFIXES.has(c.word));
-    for (const c of [...always, ...shuffled(faces).slice(0, 3)]) {
-      if (!offered.has(c.word)) offered.set(c.word, c);
-    }
-  }
-  const vocabulary = shuffled([...offered.values()]);
+    return [...new Map([...always, ...shuffled(faces).slice(0, 3)].map((c) => [c.word, c])).values()];
+  });
 
-  const Word = z.enum(vocabulary.map((c) => c.word));
+  const Word = z.enum([...new Set(offer.flat().map((c) => c.word))]);
   const Haiku = z.object({ line1: z.array(Word), line2: z.array(Word), line3: z.array(Word) });
 
-  const messages = [{ role: "user", content: composePrompt(vocabulary) }];
+  const messages = [{ role: "user", content: composePrompt(offer) }];
   let best = null;
 
   // One draft, and one revision if the syllables or cubes do not work out.
@@ -153,6 +167,7 @@ export async function composeHaiku(client) {
 
     const lines = [draft.line1, draft.line2, draft.line3];
     const issues = problems(lines);
+    console.info(`[compose] draft ${attempt + 1}: ${lines.map((l) => l.join(" ")).join(" / ")}${issues.length ? ` -> ${issues.join(" ")}` : " -> fits"}`);
     if (issues.length === 0) return assignCubes(lines);
 
     const miss = lines.reduce((sum, line, i) => sum + Math.abs(lineSyllables(line) - TARGETS[i]), 0);
