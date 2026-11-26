@@ -7,14 +7,15 @@ import { FACES_PER_CUBE, RAW, isPrompt, syllables } from "../src/words.js";
 const MODEL = "claude-opus-5-5";
 const TARGETS = [5, 7, 5];
 const MAX_WORDS_PER_LINE = 7;
-const OFFERED_CUBES = 28;
+const OFFERED_CUBES = 32;
 const ODD_FACES = new Set(["hmmmm"]);
 const CONNECTORS = new Set([
   "the", "a", "my", "your", "our", "any", "every", "this", "that", "of", "to", "in", "on", "at",
   "with", "from", "under", "into", "through", "by", "over", "between", "without", "like", "for",
   "until", "you", "me", "we", "us", "i", "her", "him", "they", "it", "who", "and", "but", "so",
   "if", "when", "as", "or", "she", "he", "his", "its", "all", "those", "which", "before", "after",
-  "across", "around", "along", "up", "down", "here", "there", "so",
+  "across", "around", "along", "up", "down", "here", "there", "so", "an", "one", "many", "also",
+  "too", "not", "no", "never", "but", "through", "what", "who", "last", "next", "behind", "inside",
 ]);
 
 /** Every face a haiku can use: plain single words. */
@@ -134,9 +135,10 @@ function problems(lines) {
 
 /**
  * @param client an Anthropic client
- * @returns {Promise<{cube:number, face:number}[][]>} three lines of cube faces
+ * @param {{anchor?: string}} options `anchor` fixes the required word (used by tests)
+ * @returns {Promise<{lines: {cube:number, face:number}[][], words: string[][], anchor: string, calls: number}>}
  */
-export async function composeHaiku(client) {
+export async function composeHaiku(client, options = {}) {
   // A fresh vocabulary each time: three random faces of every cube, plus every
   // connecting word and both suffix cubes, since poems need them.
   const byCube = new Map();
@@ -157,7 +159,7 @@ export async function composeHaiku(client) {
   // Left alone, the model returns to the same few images. Requiring a different
   // randomly chosen word each time spreads the haiku across the whole set.
   const anchors = offer.flat().filter((c) => !CONNECTORS.has(c.word) && c.word.length > 2);
-  const anchor = anchors[Math.floor(Math.random() * anchors.length)].word;
+  const anchor = options.anchor ?? anchors[Math.floor(Math.random() * anchors.length)].word;
 
   const messages = [{ role: "user", content: composePrompt(offer, anchor) }];
 

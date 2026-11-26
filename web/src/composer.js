@@ -35,6 +35,18 @@ for (const w of ["up", "down", "around", "along", "here", "there", "so"]) LEXICO
 for (const w of ["across", "before", "after"]) LEXICON[w] = "preposition";
 for (const w of ["his", "those", "all", "its"]) LEXICON[w] = "determiner";
 for (const w of ["she", "he"]) LEXICON[w] = "pronoun";
+// Third layer.
+for (const w of ["chest", "eyes", "arms", "legs", "face", "liquid", "head", "air", "walk", "flower",
+  "relationship", "groom", "beach", "starlight", "problem", "soul", "difference", "routine", "glance", "bed",
+  "movie", "choice", "smile", "point", "pillow", "human", "places", "humor", "sunset", "bond", "kisses",
+  "beloved", "sibling", "lover", "parent", "friend", "song"]) LEXICON[w] = "noun";
+for (const w of ["forgive", "accept", "stare", "go", "squeeze", "return", "shake", "ran"]) LEXICON[w] = "verb";
+for (const w of ["content", "firm", "favorite", "silky", "last", "next", "neat", "messy", "patient", "dear",
+  "breathless", "crazy", "moist", "right", "left", "erotic", "radiant", "expecting", "tempting", "playful",
+  "alternate", "sensitive"]) LEXICON[w] = "adjective";
+for (const w of ["truly", "powerfully", "finally", "achingly", "quietly", "never", "also", "too"]) LEXICON[w] = "adverb";
+for (const w of ["an", "one", "many"]) LEXICON[w] = "determiner";
+for (const w of ["behind", "inside", "through"]) LEXICON[w] = "preposition";
 
 function kindOf(word) {
   return LEXICON[word] ?? FUNCTION_WORDS[word] ?? (ADVERBS.has(word) ? "adverb" : null);

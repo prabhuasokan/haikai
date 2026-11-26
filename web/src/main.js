@@ -7,7 +7,7 @@ import { nextFromLibrary } from "./library.js";
 
 // ---------------------------------------------------------------- constants
 
-const COLUMNS = 7, ROWS = 3, LAYERS = 2;
+const COLUMNS = 7, ROWS = 3, LAYERS = 3;
 const PITCH = 1.03;
 const FOV = 30;
 /** Width kept free at the right of each line for its syllable count. */

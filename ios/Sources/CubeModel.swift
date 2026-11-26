@@ -73,7 +73,7 @@ final class CubeModel {
     @ObservationIgnored var updateSubscription: EventSubscription?
 
     // Block layout
-    private let columns = 7, rows = 3, layers = 2
+    private let columns = 7, rows = 3, layers = 3
     private let pitch: Float = 1.03
     private let fov: Float = 30
 

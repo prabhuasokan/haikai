@@ -60,6 +60,28 @@ enum WordSet {
         "we", "we", "we", "I", "I", "",
         "me", "its", "you", "which", "I", "",
         "into", "for", "with", "shines", "gift", "",
+        // Cubes 43-63: the third layer.
+        "chest", "eyes", "arms", "legs", "face", "",
+        "content", "liquid", "firm", "favorite", "silky", "",
+        "last", "next", "with", "behind", "inside", "",
+        "head", "forgive", "air", "accept", "walk", "",
+        "neat", "stare", "messy", "patient", "dear", "",
+        "flower", "relationship", "groom", "truly", "beach", "",
+        "starlight", "problem", "soul", "difference", "breathless", "",
+        "go", "squeeze", "routine", "glance", "return", "",
+        "bed", "movie", "choice", "smile", "point", "",
+        "pillow", "human", "places", "humor", "sunset", "",
+        "never", "no", "if", "through", "but", "",
+        "shake", "bond", "ran", "kisses", "beloved", "",
+        "crazy", "moist", "right", "right", "left", "",
+        "erotic", "radiant", "expecting", "tempting", "playful", "",
+        "a", "an", "the", "one", "any", "",
+        "the", "one", "many", "a", "that", "",
+        "not", "also", "to", "too", "every", "",
+        "your", "my", "or", "our", "alternate", "",
+        "you", "who", "I", "it’s", "what", "",
+        "powerfully", "finally", "achingly", "sensitive", "quietly", "",
+        "sibling", "lover", "parent", "friend", "song", "",
     ]
 
     /// Faces for `count` cubes; short lists are padded with blanks.
@@ -85,7 +107,7 @@ enum Syllables {
         "honest": 2, "lonely": 2, "maybe": 2, "home": 1, "wine": 1, "eyes": 1,
         "dreamed": 1, "shoes": 1, "apologies": 4, "ode": 1, "like": 1, "are": 1,
         "little": 2, "yesterday": 3, "tomorrow": 3, "request": 2, "date": 1, "tongue": 1, "etc.": 4, "-esque": 1, "hmmmm": 1,
-        "poem": 2, "being": 2, "chocolate": 2,
+        "poem": 2, "being": 2, "chocolate": 2, "radiant": 3, "quietly": 3,
     ]
 
     static func count(_ text: String) -> Int {
