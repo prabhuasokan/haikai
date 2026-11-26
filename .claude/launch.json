@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "haikai-web",
-      "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "5173", "--directory", "web"],
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["web/scripts/dev.mjs"],
       "port": 5173
     }
   ]
