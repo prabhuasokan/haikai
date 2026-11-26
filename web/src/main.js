@@ -138,38 +138,61 @@ scene.add(scrim);
 let activeLine = 0;
 let composing = false;
 
-// Exploded: the lattice lifts into a vortex. The cubes ride stacked rings that
-// widen from a tight point at the bottom to a broad mouth at the top, each ring
-// turning at its own speed, fastest at the tip. Every cube is in reach, even the
-// ones the solid block buries, and zoom and pan can travel in among them.
+// Exploded: the lattice blows apart with no order to it. Every cube is thrown to
+// its own random spot, a different arrangement each time, and then drifts and
+// tumbles there on rhythms of its own. Every cube is in reach, even the ones the
+// solid block buries, and zoom and pan can travel in among them.
 let exploded = false;
 let clock = 0;
-const EXPLODED_ZOOM = 0.72;
-const RING_SIZES = [3, 5, 7, 9, 11, 13, 15];   // bottom to top; 63 cubes in all
-const RING_GAP = 1.32;                           // vertical distance between rings
-const RINGS = [];
-{
-  let first = 0;
-  RING_SIZES.forEach((size, k) => {
-    // Wide enough that neighbours on a ring never touch.
-    const radius = (size * 1.6) / (2 * Math.PI);
-    RINGS.push({ first, size, radius, y: (k - (RING_SIZES.length - 1) / 2) * RING_GAP, speed: 0.5 / (0.6 + radius) });
-    first += size;
-  });
+const EXPLODED_ZOOM = 0.6;
+const SCATTER_RADII = new THREE.Vector3(6.7, 4.8, 5.7);   // rough half-extent of the debris
+const SCATTER_MIN_GAP = 2.0;                               // cubes never start closer than this
+const DRIFT = 0.24;                                        // how far each wanders from its spot
+
+/** A random spot in the debris that keeps its distance from the spots already taken. */
+function freeSpot(taken) {
+  // Random direction, random distance, biased inward with a few far-flung strays.
+  for (let tries = 0, gap = SCATTER_MIN_GAP; ; tries++) {
+    if (tries > 0 && tries % 60 === 0) gap *= 0.94;   // crowded: accept a slightly tighter fit
+    const direction = new THREE.Vector3().randomDirection();
+    const reach = Math.pow(Math.random(), 0.55) * (0.75 + Math.random() * 0.5);
+    const candidate = direction.multiply(SCATTER_RADII).multiplyScalar(reach);
+    if (taken.every((other) => other.distanceTo(candidate) >= gap)) return candidate;
+  }
 }
 
-/** Where a block cube rests: its lattice slot, or its moving place in the vortex. */
+/** Give a cube a spot of its own, and its own rhythm of drift and tumble. */
+function unsettle(cube, taken) {
+  const phase = () => Math.random() * Math.PI * 2;
+  const pace = () => 0.25 + Math.random() * 0.45;
+  cube.chaos = {
+    anchor: freeSpot(taken),
+    phases: [phase(), phase(), phase()],
+    paces: [pace(), pace(), pace()],
+    axis: new THREE.Vector3().randomDirection(),
+    turn: (Math.random() < 0.5 ? -1 : 1) * (0.08 + Math.random() * 0.3),   // radians a second
+    tilt: phase(),
+  };
+  taken.push(cube.chaos.anchor);
+}
+
+/** Throw every cube still in the block to a fresh random place. */
+function scatter() {
+  const taken = [];
+  for (const cube of cubes) {
+    if (cube.inTray) cube.chaos = null;
+    else unsettle(cube, taken);
+  }
+}
+
+/** Where a block cube rests: its lattice slot, or its drifting place in the debris. */
 function slotTarget(cube) {
-  if (!exploded) return slotPosition(cube.slot);
-  const ring = RINGS.findLast((r) => cube.slot >= r.first) ?? RINGS[0];
-  const k = RINGS.indexOf(ring);
-  // Alternate rings start offset, and the whole funnel sways a little as it turns.
-  const angle = ((cube.slot - ring.first) / ring.size) * Math.PI * 2 + k * 0.9 + clock * ring.speed;
-  const sway = (k / (RINGS.length - 1)) * 0.35;
+  if (!exploded || !cube.chaos) return slotPosition(cube.slot);
+  const { anchor, phases, paces } = cube.chaos;
   return new THREE.Vector3(
-    Math.cos(angle) * ring.radius + Math.sin(clock * 0.31 + k * 0.5) * sway,
-    ring.y + Math.sin(angle * 2 + k) * 0.1,
-    Math.sin(angle) * ring.radius + Math.cos(clock * 0.27 + k * 0.5) * sway);
+    anchor.x + Math.sin(clock * paces[0] + phases[0]) * DRIFT,
+    anchor.y + Math.sin(clock * paces[1] + phases[1]) * DRIFT,
+    anchor.z + Math.sin(clock * paces[2] + phases[2]) * DRIFT);
 }
 
 function slotPosition(slot) {
@@ -408,10 +431,12 @@ function tick(rawDt) {
   const damping = 2 * Math.sqrt(stiffness) * 0.72;
   for (const cube of cubes) {
     if (exploded && !cube.inTray && !cube.inFocus && cube.delay <= 0) {
-      // Each cube rides its ring round the vortex, tilting on its own slow rhythm.
-      const s = cube.seed, t = clock;
+      // Each cube wanders round its own spot and tumbles slowly about its own axis.
       cube.targetPos = slotTarget(cube);
-      cube.targetRot = mul(cube.homeRot, mul(quat(Math.sin(t * 0.4 + s) * 7, X), quat(Math.sin(t * 0.33 + s * 1.3) * 7, Y)));
+      if (cube.chaos) {
+        const spun = new THREE.Quaternion().setFromAxisAngle(cube.chaos.axis, cube.chaos.tilt + clock * cube.chaos.turn);
+        cube.targetRot = mul(spun, cube.homeRot);
+      }
     }
     if (cube.delay > 0) {
       cube.delay -= dt;
@@ -522,8 +547,8 @@ function setZoom(value) {
   zoomTarget = Math.min(exploded ? MAX_ZOOM * 1.3 : MAX_ZOOM, Math.max(exploded ? 0.5 : 1, value));
   // The further in, the further the block may slide; at rest it is centred.
   // The exploded cloud is much larger, so it can be travelled end to end.
-  const limitX = exploded ? Math.max(0, zoomTarget * 4.6 - 2.6) : (zoomTarget - 1) * 4.2;
-  const limitY = exploded ? Math.max(0, zoomTarget * 4.6 - 2.6) : (zoomTarget - 1) * 2.4;
+  const limitX = exploded ? Math.max(0, zoomTarget * 7 - 3.4) : (zoomTarget - 1) * 4.2;
+  const limitY = exploded ? Math.max(0, zoomTarget * 5 - 2.4) : (zoomTarget - 1) * 2.4;
   panTarget.x = Math.min(limitX, Math.max(-limitX, panTarget.x));
   panTarget.y = Math.min(limitY, Math.max(-limitY, panTarget.y));
   idleTime = 0;
@@ -777,6 +802,8 @@ function returnToBlock(index, delay = 0) {
   if (!cube.inTray && !cube.inFocus) return;
   if (focus.cube === index) focus.cube = -1;
   const inverse = blockRot.clone().invert();
+  // A cube that sat out the explosion on a line needs a spot of its own to return to.
+  if (exploded && !cube.chaos) unsettle(cube, cubes.filter((other) => other.chaos).map((other) => other.chaos.anchor));
   cube.pos = act(inverse, cube.pos.clone().sub(blockOrigin())).divideScalar(zoom);
   cube.rot = mul(inverse, cube.rot);
   cube.vel = act(inverse, cube.vel).divideScalar(zoom);
@@ -900,6 +927,7 @@ function shuffle() {
   cancelFocus();
   const inBlock = cubes.filter((cube) => !cube.inTray);
   const newSlots = inBlock.map((cube) => cube.slot).sort(() => Math.random() - 0.5);
+  if (exploded) scatter();   // shuffling the debris throws it somewhere new
   inBlock.forEach((cube, n) => {
     // Loosen: drift outward, then spring into the new slot and facing.
     const outward = cube.pos.clone()
@@ -918,19 +946,20 @@ function shuffle() {
   buzz(12);
 }
 
-/** Lift the lattice into the vortex, or draw it back together. */
+/** Blow the lattice apart, or draw it back together. */
 function toggleExplode() {
   if (composing) return;
   cancelFocus();
   exploded = !exploded;
+  if (exploded) scatter();
   for (const cube of cubes) {
     if (cube.inTray) continue;
     cube.targetPos = slotTarget(cube);
     cube.targetRot = cube.homeRot.clone();
     if (exploded) {
-      // Everything leaves the centre at once, the outer cubes fastest.
-      cube.vel.addScaledVector(cube.pos.clone().normalize(), 4 + Math.random() * 5);
-      cube.delay = Math.random() * 0.08;
+      // A blast: every cube is flung its own way at its own moment.
+      cube.vel.add(new THREE.Vector3().randomDirection().multiplyScalar(6 + Math.random() * 12));
+      cube.delay = Math.random() * 0.14;
     } else {
       cube.delay = Math.random() * 0.25;
     }
