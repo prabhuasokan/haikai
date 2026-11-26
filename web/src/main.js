@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { cubeFaces, isPrompt, syllables } from "./words.js";
 import { compose as composeHaiku, TARGETS } from "./composer.js";
+import { nextFromLibrary } from "./library.js";
 
 // ---------------------------------------------------------------- constants
 
@@ -578,14 +579,13 @@ async function compose() {
   clearTray();
   idleTime = 0;
   publish();
-  // Claude writes the haiku; the block keeps turning while it thinks. If the
-  // server is unreachable, the rule-based composer steps in.
-  const [fromServer] = await Promise.all([
-    callApi("/api/compose", {}).then((data) => validPlan(data.lines)).catch(() => null),
-    sleep(1100),
-  ]);
-  const plan = fromServer ?? composeHaiku(cubes.map((cube) => cube.faces));
-  lastComposer = fromServer ? "claude" : "rules";
+  // Haiku come from the prewritten library, so there is nothing to wait for
+  // beyond a beat for the cleared cubes to fly home. The rule-based composer
+  // covers an empty or unusable library.
+  const fromLibrary = validPlan(nextFromLibrary());
+  const plan = fromLibrary ?? composeHaiku(cubes.map((cube) => cube.faces));
+  lastComposer = fromLibrary ? "library" : "rules";
+  await sleep(650);
   for (const [line, picks] of plan.entries()) {
     for (const item of picks) {
       pick(item.cube, item.face, line);
