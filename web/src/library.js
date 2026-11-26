@@ -9,9 +9,11 @@ import { FACES_PER_CUBE, RAW, syllables } from "./words.js";
 export const TARGETS = [5, 7, 5];
 
 export const LIBRARY = [
-  [["late", "summer", "kitchen"], ["you", "pour", "the", "wine", "so", "slowly"], ["honey", "on", "your", "mouth"]],
-  [["late", "autumn", "morning"], ["you", "whisper", "in", "my", "kitchen"], ["a", "window", "of", "snow"]],
-  [["early", "winter", "light"], ["the", "cat", "in", "the", "bright", "window"], ["your", "breath", "a", "small", "cloud"]],
+  // Interim entries, written by hand from the first 21 real cubes only, so they
+  // stay valid when the second layer of cubes replaces the placeholders.
+  [["nocturnal", "music"], ["a", "boy", "dreamed", "of", "her", "bold", "tongue"], ["damp", "light", "all", "around"]],
+  [["my", "love", "takes", "a", "stroll"], ["icy", "heat", "before", "sweet", "home"], ["strong", "lips", "happy", "light"]],
+  [["bright", "sun", "across", "home"], ["that", "woman", "hummed", "so", "happy"], ["her", "warm", "kind", "picture"]],
 ];
 
 /** Every cube face that carries each word. */

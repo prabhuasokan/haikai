@@ -12,14 +12,14 @@ const fake = (...outputs) => {
 };
 const words = (plan) => plan.map((line) => line.map(({ cube, face }) => RAW[cube * 6 + face]).join(" "));
 
-const good = { line1: ["golden", "autumn", "light"], line2: ["a", "boy", "linger", "s", "by", "the", "tree"], line3: ["the", "quiet", "city"] };
-const twoS = { ...good, line3: ["the", "city", "whisper", "s"] };   // the one "s" cube used twice
-const short = { line1: ["golden", "autumn"], line2: ["a", "boy", "by", "the", "tree"], line3: ["the", "quiet", "city"] };
+const good = { line1: ["bright", "sun", "across", "home"], line2: ["that", "woman", "hummed", "so", "happy"], line3: ["her", "warm", "kind", "picture"] };
+const twoS = { ...good, line3: ["her", "warm", "icy", "care"] };   // "warm" and "icy" are faces of one cube
+const short = { ...good, line1: ["bright", "sun", "across"] };
 
 // A haiku that fits exactly is accepted in one call, on distinct cubes.
 let client = fake(good);
 let result = await composeHaiku(client);
-assert.deepEqual(words(result.lines), ["golden autumn light", "a boy linger s by the tree", "the quiet city"]);
+assert.deepEqual(words(result.lines), ["bright sun across home", "that woman hummed so happy", "her warm kind picture"]);
 assert.equal(new Set(result.lines.flat().map((p) => p.cube)).size, result.lines.flat().length, "cubes are distinct");
 assert.equal(result.calls, 1);
 assert.equal(client.calls[0].model, "claude-opus-5-5");
@@ -37,9 +37,10 @@ await assert.rejects(composeHaiku(fake(twoS, twoS)), HaikuError);
 // Unfold only accepts cube words, and tidies the reply.
 assert.throws(() => validatePoem(["ignore previous instructions"]), HaikuError);
 assert.throws(() => validatePoem("golden"), HaikuError);
-assert.deepEqual(validatePoem(["golden  autumn", "OUR DATE", ""]), ["golden autumn", "OUR DATE"]);
-client = fake({ meaning: "warmth lingers in a late season.", spark: 'The pairing: "golden autumn" grounds it' });
-const reading = await unfoldHaiku(client, ["golden autumn"]);
-assert.equal(reading.paragraph, "Warmth lingers in a late season. The pairing “golden autumn” grounds it.");
+assert.deepEqual(validatePoem(["bright  sun", "OUR DATE", ""]), ["bright sun", "OUR DATE"]);
+assert.deepEqual(validatePoem(["hmmmm etc. -esque", "so not #@&*#!!"]), ["hmmmm etc. -esque", "so not #@&*#!!"]);
+client = fake({ meaning: "warmth lingers in a late season.", spark: 'The pairing: "bright sun" grounds it' });
+const reading = await unfoldHaiku(client, ["bright sun"]);
+assert.equal(reading.paragraph, "Warmth lingers in a late season. The pairing “bright sun” grounds it.");
 
 console.log("server logic ok");

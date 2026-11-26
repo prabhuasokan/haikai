@@ -17,27 +17,29 @@ enum WordSet {
     /// The first word of the early cubes comes from the photo of the real set;
     /// the rest are stand-ins until the real faces are transcribed.
     static let raw: [String] = [
-        "girl", "moon", "whisper", "the", "slow", "OUR DATE",
-        "sweet", "river", "dance", "a", "never", "MY LOVE",
-        "#@&*#!!", "kiss", "morning", "of", "wild", "soft",
-        "of", "heart", "dream", "tender", "always", "rain",
-        "love", "night", "wander", "in", "golden", "A REQUEST FOR",
-        "to", "boy", "sing", "bold", "tonight", "summer",
-        "bold", "sky", "hold", "and", "quiet", "",
-        "surprise", "light", "fall", "with", "warm", "you",
-        "", "music", "laugh", "my", "deep", "again",
-        "music", "eyes", "wake", "your", "blue", "AN ODE TO",
-        "any", "star", "breathe", "is", "lavish", "me",
-        "picture", "hands", "run", "on", "bright", "we",
-        "together", "sea", "taste", "like", "red", "forever",
-        "a", "window", "begin", "for", "gentle", "I",
-        "looks", "garden", "stay", "at", "late", "us",
-        "lavish", "wine", "remember", "but", "small", "HAPPY BIRTHDAY",
-        "lots", "shadow", "burn", "so", "sudden", "her",
-        "dreamed", "flower", "open", "when", "still", "him",
-        "the", "kitchen", "wait", "are", "silver", "yes",
-        "coffee", "city", "melt", "from", "lazy", "no",
-        "letter", "street", "touch", "under", "strange", "maybe",
+        // Cubes 1-21: the real set, first layer. A sixth face left out of the list is blank.
+        "up", "down", "around", "across", "along", "",
+        "damp", "happy", "giving", "naked", "floral", "",
+        "couple", "soars", "vacation", "stroll", "pretend", "",
+        "care", "beauty", "space", "picture", "light", "",
+        "to", "for", "before", "after", "so", "",
+        "man", "woman", "boy", "girl", "lips", "",
+        "our", "all", "any", "it", "they", "",
+        "bold", "strong", "hard", "bright", "sweaty", "",
+        "sweet", "bitter", "kind", "nocturnal", "tasty", "",
+        "this", "that", "those", "a", "the", "",
+        "surprise", "curve", "heat", "sun", "tongue", "",
+        "etc.", "so not", "-esque", "hmmmm", "#@&*#!!", "",
+        "knowing", "sees", "looks", "takes", "desires", "",
+        "my", "our", "your", "her", "his", "",
+        "of", "lots", "as", "for", "to", "",
+        "comfort", "must", "turn", "match", "ravish", "",
+        "love", "shouted", "hummed", "dreamed", "held", "",
+        "A MEMORY ABOUT", "A PLAN FOR", "A THOUGHT ABOUT", "A REQUEST FOR", "A REFLECTION ON", "AN APOLOGY ABOUT",
+        "warm", "full", "dreamy", "full", "icy", "",
+        "music", "home", "room", "here", "there", "",
+        "ROMANCE", "MY LOVE", "THAT NIGHT", "THIS WEEKEND", "OUR DATE", "OUR LIFE",
+        // Cubes 22-42: placeholders until the second layer is transcribed.
         "winter", "snow", "drift", "into", "pale", "WITH APOLOGIES",
         "spring", "bed", "linger", "was", "naked", "oh",
         "autumn", "fire", "tremble", "if", "drunk", "more",
@@ -83,7 +85,7 @@ enum Syllables {
         "picture": 2, "together": 3, "gentle": 2, "tremble": 2, "electric": 3,
         "honest": 2, "lonely": 2, "maybe": 2, "home": 1, "wine": 1, "eyes": 1,
         "dreamed": 1, "shoes": 1, "apologies": 4, "ode": 1, "like": 1, "are": 1,
-        "little": 2, "yesterday": 3, "tomorrow": 3, "request": 2, "date": 1,
+        "little": 2, "yesterday": 3, "tomorrow": 3, "request": 2, "date": 1, "tongue": 1, "etc.": 4, "-esque": 1, "hmmmm": 1,
     ]
 
     static func count(_ text: String) -> Int {
@@ -108,6 +110,12 @@ enum Syllables {
         let silentE = word.hasSuffix("e") && !word.hasSuffix("le")
             && !(beforeLast.map { vowels.contains($0) } ?? false)
         if silentE && n > 1 { n -= 1 }
+        // "hummed" and "takes" keep their e silent; "shouted" and "kisses" do not.
+        let third = word.dropLast(2).last
+        let silentEd = word.hasSuffix("ed") && !(third.map { "td".contains($0) } ?? false)
+        let silentEs = word.hasSuffix("es") && !(third.map { "sxzcg".contains($0) } ?? false)
+            && !word.hasSuffix("shes") && !word.hasSuffix("ches")
+        if (silentEd || silentEs) && n > 1 { n -= 1 }
         return max(n, word.contains(where: \.isLetter) ? 1 : 0)
     }
 }

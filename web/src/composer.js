@@ -14,14 +14,29 @@ for (const w of ["and", "but", "so", "if", "when", "as", "or"]) FUNCTION_WORDS[w
 const ADVERBS = new Set(["never", "always", "tonight", "again", "forever", "still", "almost",
   "softly", "slowly", "soon", "once", "now", "then", "here", "there", "tomorrow", "yesterday", "maybe"]);
 
-// The placeholder list is laid out in columns: nouns second, verbs third,
-// describing words fifth. Real words will need their own tags.
-const COLUMN_KINDS = [null, "noun", "verb", null, "adjective", null];
+// Rough roles for the real cube words.
+const LEXICON = {};
+for (const w of ["couple", "vacation", "stroll", "care", "beauty", "space", "picture", "light", "man", "woman",
+  "boy", "girl", "lips", "surprise", "curve", "heat", "sun", "tongue", "comfort", "match", "love", "music",
+  "home", "room"]) LEXICON[w] = "noun";
+for (const w of ["soars", "pretend", "sees", "looks", "takes", "desires", "turn", "ravish", "shouted", "hummed",
+  "dreamed", "held"]) LEXICON[w] = "verb";
+for (const w of ["damp", "happy", "giving", "naked", "floral", "bold", "strong", "hard", "bright", "sweaty",
+  "sweet", "bitter", "kind", "nocturnal", "tasty", "knowing", "warm", "full", "dreamy", "icy"]) LEXICON[w] = "adjective";
+for (const w of ["up", "down", "around", "along", "here", "there", "so"]) LEXICON[w] = "adverb";
+for (const w of ["across", "before", "after"]) LEXICON[w] = "preposition";
+for (const w of ["his", "those", "all"]) LEXICON[w] = "determiner";
 
-function kindOf(word, column) {
+// The remaining placeholder cubes are laid out in columns: nouns second, verbs
+// third, describing words fifth.
+const COLUMN_KINDS = [null, "noun", "verb", null, "adjective", null];
+const FIRST_PLACEHOLDER_CUBE = 21;
+
+function kindOf(word, cube, column) {
+  if (LEXICON[word]) return LEXICON[word];
   if (FUNCTION_WORDS[word]) return FUNCTION_WORDS[word];
   if (ADVERBS.has(word)) return "adverb";
-  return COLUMN_KINDS[column] ?? null;
+  return cube >= FIRST_PLACEHOLDER_CUBE ? COLUMN_KINDS[column] ?? null : null;
 }
 
 const SHORT_TEMPLATES = [
@@ -54,7 +69,7 @@ export function compose(inventory) {
       const isFragment = (text.length === 1 && !["a", "i"].includes(text.toLowerCase())) || ["ly", "s"].includes(text);
       if (!isWord || isPrompt(text) || isFragment) return;
       const word = text.toLowerCase();
-      all.push({ word, cube, face, syllables: syllables(text), kind: kindOf(word, face % FACES_PER_CUBE) });
+      all.push({ word, cube, face, syllables: syllables(text), kind: kindOf(word, cube, face % FACES_PER_CUBE) });
     });
   });
 
