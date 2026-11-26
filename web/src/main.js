@@ -203,6 +203,9 @@ const hint = document.getElementById("hint");
 const clearButton = document.getElementById("clear");
 const shuffleButton = document.getElementById("shuffle");
 const composeButton = document.getElementById("compose");
+const unfoldArea = document.getElementById("unfold");
+const unfoldButton = document.getElementById("unfold-button");
+const readingText = document.getElementById("reading");
 
 const faceText = (cubeIndex) => cubes[cubeIndex].faces[cubes[cubeIndex].frontFace];
 const pickedCount = () => lines.reduce((sum, line) => sum + line.length, 0);
@@ -216,6 +219,10 @@ function layoutGuides() {
     guide.style.height = `${rowHeight}px`;
     guide.style.top = `${rowScreenY + view.height * 0.008 - rowHeight / 2}px`;
   });
+  // Unfold sits just under the third line's guide.
+  const third = (0.5 - rowY[2] / (2 * view.halfH)) * view.height;
+  unfoldArea.style.top = `${third + view.height * (0.008 + 0.0425) + 8}px`;
+  unfoldArea.style.width = `${playWidth - 44}px`;
   const first = (0.5 - rowY[0] / (2 * view.halfH)) * view.height;
   hint.style.top = `${first - view.height * 0.022}px`;
 }
@@ -235,9 +242,38 @@ function publish() {
   composeButton.disabled = composing;
   composeButton.classList.toggle("busy", composing);
   composeButton.querySelector("span").textContent = composing ? "Composing" : "Compose";
+
+  // Any change to the haiku makes the old reading stale.
+  const signature = lines.map((line) => line.map((c) => `${c}:${cubes[c].frontFace}`).join(",")).join("|");
+  if (signature !== readingFor) {
+    readingFor = signature;
+    reading = "";
+    unfolding = false;
+    readingText.replaceChildren();
+  }
+  const canUnfold = pickedCount() >= 2 && !reading && !composing;
+  unfoldButton.hidden = !(canUnfold || unfolding) || Boolean(reading);
+  unfoldButton.disabled = unfolding;
+  unfoldButton.classList.toggle("busy", unfolding);
+  unfoldButton.querySelector("span").textContent = unfolding ? "unfolding" : "unfold";
+  readingText.hidden = !reading;
 }
 
 const buzz = (ms) => navigator.vibrate?.(ms);
+
+let reading = "", readingFor = "", unfolding = false;
+
+/** POSTs JSON to the site's own API; rejects on any failure or slow reply. */
+async function callApi(path, body, timeoutMs = 20000) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!response.ok) throw new Error(`${path} ${response.status}`);
+  return response.json();
+}
 
 // -------------------------------------------------------------- frame update
 
@@ -512,8 +548,14 @@ async function compose() {
   clearTray();
   idleTime = 0;
   publish();
-  const plan = composeHaiku(cubes.map((cube) => cube.faces));
-  await sleep(1100);
+  // Claude writes the haiku; the block keeps turning while it thinks. If the
+  // server is unreachable, the rule-based composer steps in.
+  const [fromServer] = await Promise.all([
+    callApi("/api/compose", {}).then((data) => validPlan(data.lines)).catch(() => null),
+    sleep(1100),
+  ]);
+  const plan = fromServer ?? composeHaiku(cubes.map((cube) => cube.faces));
+  lastComposer = fromServer ? "claude" : "rules";
   for (const [line, picks] of plan.entries()) {
     for (const item of picks) {
       pick(item.cube, item.face, line);
@@ -525,12 +567,69 @@ async function compose() {
   publish();
 }
 
+let lastComposer = "";
+
+/** Accepts a server plan only if it names real, distinct cube faces. */
+function validPlan(plan) {
+  if (!Array.isArray(plan) || plan.length !== 3) return null;
+  const seen = new Set();
+  for (const line of plan) {
+    if (!Array.isArray(line) || line.length === 0 || line.length > MAX_PER_LINE) return null;
+    for (const item of line) {
+      const ok = Number.isInteger(item?.cube) && Number.isInteger(item?.face)
+        && cubes[item.cube] && item.face >= 0 && item.face < 6 && cubes[item.cube].faces[item.face];
+      if (!ok || seen.has(item.cube)) return null;
+      seen.add(item.cube);
+    }
+  }
+  return plan;
+}
+
+/** Used when the reading service cannot be reached. */
+function localReading(poem) {
+  const words = poem.join(" ").toLowerCase().split(" ").filter((w) => w.length > 3 && /^[a-z]+$/.test(w));
+  if (!words.length) return "A quiet beginning, waiting for its next word.";
+  const standout = words.reduce((a, b) => (b.length > a.length ? b : a));
+  const first = words[0], last = words.at(-1);
+  const meaning = first === last
+    ? `Everything here leans toward ${first}, and lets it stand alone.`
+    : `It starts with ${first} and comes to rest on ${last}: a small moment, noticed before it passes.`;
+  return `${meaning} Your choice of “${standout}” is what makes it yours.`;
+}
+
+/** Ask what the current haiku expresses and show it under the third line. */
+async function unfold() {
+  if (unfolding || reading || composing || pickedCount() < 2) return;
+  const poem = lines.map((line) => line.map(faceText).filter(Boolean).join(" "));
+  const askedFor = readingFor;
+  unfolding = true;
+  buzz(5);
+  publish();
+  const text = await callApi("/api/unfold", { lines: poem.filter(Boolean) })
+    .then((data) => (typeof data.paragraph === "string" && data.paragraph ? data.paragraph : null))
+    .catch(() => null) ?? localReading(poem);
+  // Ignore the answer if the haiku changed while it was being read.
+  if (!unfolding || readingFor !== askedFor) return;
+  unfolding = false;
+  reading = text;
+  // Each word fades in a beat after the one before it.
+  readingText.replaceChildren(...text.split(" ").flatMap((word, i) => {
+    const span = document.createElement("span");
+    span.textContent = word;
+    span.style.animationDelay = `${i * 70}ms`;
+    return [span, " "];
+  }));
+  readingText.setAttribute("aria-label", text);
+  publish();
+}
+
 // ---------------------------------------------------------------------- boot
 
 guides.forEach((guide, i) => guide.addEventListener("click", () => { activeLine = i; publish(); }));
 clearButton.addEventListener("click", clearTray);
 shuffleButton.addEventListener("click", shuffle);
 composeButton.addEventListener("click", compose);
+unfoldButton.addEventListener("click", unfold);
 
 // The cube faces are drawn to canvases, so the face font must be ready first.
 try { await document.fonts.load('bold 40px HaikaiCondensed'); } catch { /* fall back to the next font */ }
@@ -551,7 +650,8 @@ requestAnimationFrame(frame);
 
 // For tests and debugging from the console.
 window.haikai = {
-  cubes, lines, view, tick, pick, shuffle, compose, clearTray,
+  cubes, lines, view, tick, pick, shuffle, compose, clearTray, unfold,
+  reading: () => reading, composer: () => lastComposer,
   render: () => renderer.render(scene, camera),
   text: () => lines.map((line) => line.map(faceText).filter(Boolean).join(" ")),
 };
