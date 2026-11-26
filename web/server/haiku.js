@@ -7,6 +7,7 @@ import { FACES_PER_CUBE, RAW, isPrompt, syllables } from "../src/words.js";
 const MODEL = "claude-opus-5-5";
 const TARGETS = [5, 7, 5];
 const MAX_WORDS_PER_LINE = 7;
+const OFFERED_CUBES = 28;
 const SUFFIXES = new Set(["s", "ly"]);
 const CONNECTORS = new Set([
   "the", "a", "my", "your", "our", "any", "every", "this", "that", "of", "to", "in", "on", "at",
@@ -57,7 +58,7 @@ function composePrompt(offer) {
   const listing = offer
     .map((faces, i) => `cube ${i + 1}: ${faces.map((c) => `${c.word}(${c.syllables})`).join(", ")}`)
     .join("\n");
-  return `Write three different haiku, each using ONLY the words below. Each row is one cube, showing some of its faces. The number after each word is its syllable count on the cubes: add them up so the lines come to exactly 5, 7 and 5.
+  return `Write one haiku using ONLY the words below. Each row is one cube, showing some of its faces. The number after each word is its syllable count on the cubes: add them up so the lines come to exactly 5, 7 and 5.
 
 Rules of the cubes:
 - A cube shows one face at a time, so use AT MOST ONE word from each row. This is the rule most easily broken: before you answer, check that no two of your words come from the same row.
@@ -66,7 +67,7 @@ Rules of the cubes:
 - "s" and "ly" are suffix cubes. Place one directly after a word to make a plural, a verb ending or an adverb ("whisper" then "s" reads as "whispers"). "s" adds no syllable; "ly" adds one. Use each at most once, and only where it makes a real word.
 - Do not invent, alter or join words in any other way.
 
-Each of the three haiku stands alone and must obey every rule by itself; they may reuse the same cubes as each other. Make them genuinely different moments, and put your best one first. Give each line as a list of the words in order.
+Give each line as a list of the words in order.
 
 ${listing}`;
 }
@@ -141,43 +142,39 @@ export async function composeHaiku(client) {
     if (!byCube.has(c.cube)) byCube.set(c.cube, []);
     byCube.get(c.cube).push(c);
   }
-  const offer = shuffled([...byCube.values()]).map((faces) => {
+  // A random two-thirds of the cubes per request: plenty to write with, less to
+  // weigh, and a different palette every time.
+  const offer = shuffled([...byCube.values()]).slice(0, OFFERED_CUBES).map((faces) => {
     const always = faces.filter((c) => CONNECTORS.has(c.word) || SUFFIXES.has(c.word));
     return [...new Map([...always, ...shuffled(faces).slice(0, 3)].map((c) => [c.word, c])).values()];
   });
 
   const Word = z.enum([...new Set(offer.flat().map((c) => c.word))]);
   const Haiku = z.object({ line1: z.array(Word), line2: z.array(Word), line3: z.array(Word) });
-  const Drafts = z.object({ haiku: z.array(Haiku) });
 
   const messages = [{ role: "user", content: composePrompt(offer) }];
 
-  // One call normally settles it: three drafts, and the first that fits the
-  // cubes exactly wins. A second call, with the faults named, is the backstop.
-  // Only an exact 5-7-5 is ever returned.
+  // One call normally settles it. A second call, with the faults named, is the
+  // backstop. Only an exact 5-7-5 is ever returned.
   for (let call = 1; call <= 2; call++) {
     const response = await client.messages.parse({
       model: MODEL,
       max_tokens: 16000,
       system: COMPOSE_SYSTEM,
       messages,
-      output_config: { effort: "low", format: zodOutputFormat(Drafts) },
+      output_config: { effort: "low", format: zodOutputFormat(Haiku) },
     });
     if (response.stop_reason === "refusal") throw new HaikuError("The model declined to compose.");
-    const drafts = response.parsed_output?.haiku;
-    if (!Array.isArray(drafts) || drafts.length === 0) throw new HaikuError("The model's reply could not be read.");
+    const draft = response.parsed_output;
+    if (!draft) throw new HaikuError("The model's reply could not be read.");
 
-    const feedback = [];
-    for (const [index, draft] of drafts.slice(0, 3).entries()) {
-      const lines = [draft.line1, draft.line2, draft.line3];
-      const issues = problems(lines);
-      console.info(`[compose] call ${call} draft ${index + 1}: ${lines.map((l) => l.join(" ")).join(" / ")}${issues.length ? ` -> ${issues.join(" ")}` : " -> fits"}`);
-      if (issues.length === 0) return { lines: assignCubes(lines), calls: call, draft: index + 1 };
-      feedback.push(`Haiku ${index + 1}:\n- ${issues.join("\n- ")}`);
-    }
+    const lines = [draft.line1, draft.line2, draft.line3];
+    const issues = problems(lines);
+    console.info(`[compose] call ${call}: ${lines.map((l) => l.join(" ")).join(" / ")}${issues.length ? ` -> ${issues.join(" ")}` : " -> fits"}`);
+    if (issues.length === 0) return { lines: assignCubes(lines), calls: call };
     messages.push(
       { role: "assistant", content: response.content },
-      { role: "user", content: `None of these fits the cubes yet:\n${feedback.join("\n")}\nWrite three revised haiku in which every line fits exactly, keeping them natural.` },
+      { role: "user", content: `Close, but it does not fit the cubes yet:\n- ${issues.join("\n- ")}\nRevise the haiku so every line fits exactly, keeping it natural.` },
     );
   }
   throw new HaikuError("No draft fitted the cubes.");
