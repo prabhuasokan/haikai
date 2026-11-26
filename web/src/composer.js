@@ -47,6 +47,17 @@ for (const w of ["content", "firm", "favorite", "silky", "last", "next", "neat",
 for (const w of ["truly", "powerfully", "finally", "achingly", "quietly", "never", "also", "too"]) LEXICON[w] = "adverb";
 for (const w of ["an", "one", "many"]) LEXICON[w] = "determiner";
 for (const w of ["behind", "inside", "through"]) LEXICON[w] = "preposition";
+// The words added to the sixth faces.
+for (const w of ["violet", "serendipity", "gravity", "shadow", "autumn", "honey", "ember", "winter", "garden",
+  "whisper", "tide", "velvet", "midnight", "dusk", "smoke", "bloom", "fever", "hush", "echo", "rain", "salt",
+  "summer", "hour", "river", "orbit", "mirage", "thunder", "secret", "eclipse", "ocean", "dawn", "snow", "mist",
+  "petal"]) LEXICON[w] = "noun";
+for (const w of ["wander", "forget", "surrender", "remember", "tremble", "linger", "unravel", "vanish", "devour",
+  "swoon"]) LEXICON[w] = "verb";
+for (const w of ["infinite", "wild", "reckless", "stolen", "tender", "slow"]) LEXICON[w] = "adjective";
+for (const w of ["always", "almost", "tonight", "again", "still"]) LEXICON[w] = "adverb";
+for (const w of ["from"]) LEXICON[w] = "preposition";
+for (const w of ["and", "when", "where"]) LEXICON[w] = "conjunction";
 
 function kindOf(word) {
   return LEXICON[word] ?? FUNCTION_WORDS[word] ?? (ADVERBS.has(word) ? "adverb" : null);

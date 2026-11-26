@@ -16,6 +16,7 @@ const CONNECTORS = new Set([
   "if", "when", "as", "or", "she", "he", "his", "its", "all", "those", "which", "before", "after",
   "across", "around", "along", "up", "down", "here", "there", "so", "an", "one", "many", "also",
   "too", "not", "no", "never", "but", "through", "what", "who", "last", "next", "behind", "inside",
+  "and", "is", "was", "when", "where", "from", "still", "again", "always", "almost", "tonight",
 ]);
 
 /** Every face a haiku can use: plain single words. */
