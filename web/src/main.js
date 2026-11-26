@@ -194,6 +194,7 @@ function layoutTray() {
       cube.targetScale = scale;
     });
   });
+  followFinger();
 }
 
 // ------------------------------------------------------------------ overlay
@@ -314,6 +315,15 @@ function tick(rawDt) {
       applyCube(cube);
       continue;
     }
+    if (cube.dragging) {
+      // Held cubes track the finger closely instead of springing.
+      cube.pos.lerp(cube.targetPos, 1 - Math.exp(-dt * 28));
+      cube.vel.set(0, 0, 0);
+      cube.rot.slerp(cube.targetRot, 1 - Math.exp(-dt * 9));
+      cube.scale += (cube.targetScale - cube.scale) * (1 - Math.exp(-dt * 14));
+      applyCube(cube);
+      continue;
+    }
     const target = cube.targetPos.clone();
     if (cube.inTray) {
       // Arc toward the camera while travelling so cubes clear the block.
@@ -378,11 +388,13 @@ function hitTest(x, y) {
 
 // --------------------------------------------------------------------- touch
 
-const touch = { kind: "none", cube: -1, startX: 0, startY: 0, lastX: 0, lastY: 0, lastTime: 0 };
+const touch = { kind: "none", cube: -1, startX: 0, startY: 0, lastX: 0, lastY: 0, lastTime: 0, holdTimer: 0, refused: false };
+const HOLD_MS = 240;   // press this long on a picked cube to lift it
+const SLOP = 10;       // movement, in pixels, that turns a press into a swipe
 
 canvas.addEventListener("pointerdown", (event) => {
   if (touch.kind !== "none") return;
-  canvas.setPointerCapture(event.pointerId);
+  try { canvas.setPointerCapture(event.pointerId); } catch { /* not a live pointer */ }
   const { x, y } = localPoint(event);
   Object.assign(touch, { startX: x, startY: y, lastX: x, lastY: y, lastTime: performance.now() });
   idleTime = 0;
@@ -390,6 +402,9 @@ canvas.addEventListener("pointerdown", (event) => {
   if (hit && cubes[hit.cube].inTray) {
     touch.kind = "tray";
     touch.cube = hit.cube;
+    // Tap puts it back, a quick swipe rolls it, press-and-hold lifts it to move.
+    clearTimeout(touch.holdTimer);
+    touch.holdTimer = setTimeout(beginDrag, HOLD_MS);
   } else {
     touch.kind = "block";
     spin.set(0, 0);
@@ -397,6 +412,16 @@ canvas.addEventListener("pointerdown", (event) => {
 });
 
 canvas.addEventListener("pointermove", (event) => {
+  if (touch.kind === "tray" || touch.kind === "drag") {
+    const { x, y } = localPoint(event);
+    Object.assign(touch, { lastX: x, lastY: y });
+    if (touch.kind === "drag") {
+      dragTo(x, y);
+    } else if (Math.hypot(x - touch.startX, y - touch.startY) > SLOP) {
+      clearTimeout(touch.holdTimer);   // moving early means a swipe, not a hold
+    }
+    return;
+  }
   if (touch.kind !== "block") return;
   const { x, y } = localPoint(event);
   const dx = x - touch.lastX, dy = y - touch.lastY;
@@ -419,8 +444,11 @@ function endTouch(event) {
   const kind = touch.kind;
   touch.kind = "none";
   idleTime = 0;
+  clearTimeout(touch.holdTimer);
 
-  if (kind === "tray") {
+  if (kind === "drag") {
+    endDrag();
+  } else if (kind === "tray") {
     if (moved < 10) returnToBlock(touch.cube);
     else roll(touch.cube, dx, dy);
   } else {
@@ -508,6 +536,73 @@ function returnToBlock(index, delay = 0) {
   });
   lines.forEach((line, i) => { lines[i] = line.filter((c) => c !== index); });
   layoutTray();
+  publish();
+}
+
+// ------------------------------------------------- moving a cube between lines
+
+/** The held cube rides just above the finger, lifted toward the camera. */
+function followFinger() {
+  if (touch.kind !== "drag") return;
+  const cube = cubes[touch.cube];
+  const nx = (touch.lastX / view.width) * 2 - 1;
+  const ny = 1 - (touch.lastY / view.height) * 2;
+  cube.targetPos = new THREE.Vector3(nx * view.halfW, ny * view.halfH + 0.75, 1.6);
+  cube.targetScale *= 1.14;
+}
+
+function beginDrag() {
+  if (touch.kind !== "tray" || composing) return;
+  if (Math.hypot(touch.lastX - touch.startX, touch.lastY - touch.startY) > SLOP) return;
+  touch.kind = "drag";
+  touch.refused = false;
+  cubes[touch.cube].dragging = true;
+  buzz(10);
+  layoutTray();
+}
+
+/** Re-seat the held cube in whichever line and position the finger is over. */
+function dragTo(x, y) {
+  const index = touch.cube;
+  const worldX = ((x / view.width) * 2 - 1) * view.halfW;
+  const worldY = (1 - (y / view.height) * 2) * view.halfH + 0.75;
+
+  // The line under the finger, if it is close to one.
+  const spacing = Math.abs(rowY[1] - rowY[0]);
+  let line = 0;
+  for (let i = 1; i < 3; i++) if (Math.abs(worldY - rowY[i]) < Math.abs(worldY - rowY[line])) line = i;
+  const overLine = Math.abs(worldY - rowY[line]) < spacing * 0.75;
+
+  const from = lines.findIndex((l) => l.includes(index));
+  touch.refused = false;
+  if (overLine) {
+    const weight = syllables(faceText(index));
+    const fits = line === from || hasRoom(line, weight);
+    if (fits) {
+      // Slot in among the cubes already there, by horizontal position.
+      const others = lines[line].filter((c) => c !== index);
+      const at = others.filter((c) => cubes[c].targetPos.x < worldX).length;
+      const next = [...others.slice(0, at), index, ...others.slice(at)];
+      const changed = line !== from || next.some((c, i) => c !== lines[line][i]);
+      if (changed) {
+        lines[from] = lines[from].filter((c) => c !== index);
+        lines[line] = next;
+        buzz(4);
+        publish();
+      }
+    } else {
+      touch.refused = true;   // the line is full, or the word is too long for it
+    }
+  }
+  layoutTray();
+}
+
+function endDrag() {
+  const cube = cubes[touch.cube];
+  cube.dragging = false;
+  if (touch.refused) refuse();
+  layoutTray();
+  buzz(6);
   publish();
 }
 
