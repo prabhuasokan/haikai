@@ -17,7 +17,7 @@ let client = fake({ line1: ["golden", "autumn", "light"], line2: ["a", "boy", "l
 await assert.rejects(composeHaiku(client), HaikuError, "one 's' cube cannot be used twice");
 
 client = fake({ line1: ["golden", "autumn", "light"], line2: ["a", "boy", "linger", "s", "by", "the", "tree"], line3: ["the", "quiet", "city"] });
-let plan = await composeHaiku(client);
+let plan = (await composeHaiku(client)).lines;
 assert.deepEqual(words(plan), ["golden autumn light", "a boy linger s by the tree", "the quiet city"]);
 assert.equal(new Set(plan.flat().map((p) => p.cube)).size, plan.flat().length, "cubes are distinct");
 assert.equal(client.calls.length, 1);
@@ -27,7 +27,7 @@ assert.equal(client.calls[0].model, "claude-opus-5-5");
 client = fake(
   { line1: ["golden", "autumn"], line2: ["a", "boy", "by", "the", "tree"], line3: ["the", "quiet", "city"] },
   { line1: ["golden", "autumn", "light"], line2: ["a", "boy", "linger", "s", "by", "the", "tree"], line3: ["the", "quiet", "city"] });
-plan = await composeHaiku(client);
+plan = (await composeHaiku(client)).lines;
 assert.equal(client.calls.length, 2);
 assert.match(client.calls[1].messages.at(-1).content, /Line 1 .* comes to 4 syllables/);
 

@@ -4,4 +4,4 @@ import { getClient, post } from "../server/http.js";
 
 export const config = { maxDuration: 30 };
 
-export default post(async () => ({ lines: await composeHaiku(getClient()) }));
+export default post(async () => composeHaiku(getClient()));

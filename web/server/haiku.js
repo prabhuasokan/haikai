@@ -168,7 +168,7 @@ export async function composeHaiku(client) {
     const lines = [draft.line1, draft.line2, draft.line3];
     const issues = problems(lines);
     console.info(`[compose] draft ${attempt + 1}: ${lines.map((l) => l.join(" ")).join(" / ")}${issues.length ? ` -> ${issues.join(" ")}` : " -> fits"}`);
-    if (issues.length === 0) return assignCubes(lines);
+    if (issues.length === 0) return { lines: assignCubes(lines), calls: attempt + 1, exact: true };
 
     const miss = lines.reduce((sum, line, i) => sum + Math.abs(lineSyllables(line) - TARGETS[i]), 0);
     if (assignCubes(lines) && lines.every((l) => l.length >= 2 && l.length <= MAX_WORDS_PER_LINE)
@@ -182,7 +182,7 @@ export async function composeHaiku(client) {
   }
 
   // A near miss still reads as a haiku; anything further off is not worth showing.
-  if (best && best.miss <= 1) return assignCubes(best.lines);
+  if (best && best.miss <= 1) return { lines: assignCubes(best.lines), calls: 2, exact: false };
   throw new HaikuError("No draft fitted the cubes.");
 }
 
