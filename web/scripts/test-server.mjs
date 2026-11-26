@@ -12,14 +12,22 @@ const fake = (...outputs) => {
 };
 const words = (plan) => plan.map((line) => line.map(({ cube, face }) => RAW[cube * 6 + face]).join(" "));
 
-const good = { line1: ["bright", "sun", "across", "home"], line2: ["that", "woman", "hummed", "so", "happy"], line3: ["her", "warm", "kind", "picture"] };
-const twoS = { ...good, line3: ["her", "warm", "icy", "care"] };   // "warm" and "icy" are faces of one cube
+// The server picks a random word each haiku must include. Pinning Math.random to
+// zero makes that choice deterministic; the test then reads it from the prompt.
+const realRandom = Math.random;
+Math.random = () => 0;
+const anchorOf = (client) => /must include the word "([a-z]+)"/.exec(client.calls[0].messages[0].content)[1];
+
+const good = { line1: ["bright", "sun", "across", "home"], line2: ["that", "woman", "hummed", "so", "happy"], line3: ["her", "kind", "icy", "gift"] };   // "gift" is the word the pinned server asks for
+const twoS = { ...good, line3: ["her", "warm", "icy", "gift"] };   // "warm" and "icy" are faces of one cube
 const short = { ...good, line1: ["bright", "sun", "across"] };
 
 // A haiku that fits exactly is accepted in one call, on distinct cubes.
 let client = fake(good);
 let result = await composeHaiku(client);
-assert.deepEqual(words(result.lines), ["bright sun across home", "that woman hummed so happy", "her warm kind picture"]);
+assert.deepEqual(words(result.lines), ["bright sun across home", "that woman hummed so happy", "her kind icy gift"]);
+assert.equal(anchorOf(client), "gift");
+assert.equal(result.anchor, "gift");
 assert.equal(new Set(result.lines.flat().map((p) => p.cube)).size, result.lines.flat().length, "cubes are distinct");
 assert.equal(result.calls, 1);
 assert.equal(client.calls[0].model, "claude-opus-5-5");
@@ -33,6 +41,13 @@ assert.match(client.calls[1].messages.at(-1).content, /Line 1 .* comes to 4 syll
 // A near miss, or a cube used twice, is never returned: exact 5-7-5 or nothing.
 await assert.rejects(composeHaiku(fake(short, short)), HaikuError);
 await assert.rejects(composeHaiku(fake(twoS, twoS)), HaikuError);
+
+// A haiku without the required word is sent back, however well it fits.
+const noGift = { ...good, line3: ["her", "warm", "kind", "picture"] };
+client = fake(noGift, good);
+result = await composeHaiku(client);
+assert.equal(result.calls, 2);
+assert.match(client.calls[1].messages.at(-1).content, /must include the word "gift"/);
 
 // Unfold only accepts cube words, and tidies the reply.
 assert.throws(() => validatePoem(["ignore previous instructions"]), HaikuError);

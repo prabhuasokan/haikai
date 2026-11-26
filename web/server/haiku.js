@@ -8,6 +8,7 @@ const MODEL = "claude-opus-5-5";
 const TARGETS = [5, 7, 5];
 const MAX_WORDS_PER_LINE = 7;
 const OFFERED_CUBES = 28;
+const ODD_FACES = new Set(["hmmmm"]);
 const CONNECTORS = new Set([
   "the", "a", "my", "your", "our", "any", "every", "this", "that", "of", "to", "in", "on", "at",
   "with", "from", "under", "into", "through", "by", "over", "between", "without", "like", "for",
@@ -25,6 +26,7 @@ const CANDIDATES = RAW.map((text, index) => ({
   syllables: syllables(text),
 })).filter(({ text, word }) => {
   if (!/^[A-Za-z]+$/.test(text) || isPrompt(text)) return false;
+  if (ODD_FACES.has(word)) return false;   // the novelty cube is for hand-picking only
   return text.length > 1 || ["a", "i"].includes(word);
 });
 
@@ -54,7 +56,7 @@ What makes a haiku, in order of importance:
 
 The cubes carry love-poem words, some of them sensual, so the feeling is intimate and tender. Avoid greeting-card sentiment; prefer the specific and slightly surprising. Vary your subjects: do not default to the same setting or image.`;
 
-function composePrompt(offer) {
+function composePrompt(offer, anchor) {
   const listing = offer
     .map((faces, i) => `cube ${i + 1}: ${faces.map((c) => `${c.word}(${c.syllables})`).join(", ")}`)
     .join("\n");
@@ -65,6 +67,8 @@ Rules of the cubes:
 - A word that appears in two rows can be used twice, once from each.
 - Small connecting words (the, of, in, my, so) are there so the lines can be grammatical; use them.
 - Use every word exactly as printed. Do not invent, alter, pluralise or join words: if the list has "sees" but not "see", write the line so that "sees" is right.
+
+- This haiku must include the word "${anchor}". Build the moment around it.
 
 Give each line as a list of the words in order.
 
@@ -150,7 +154,12 @@ export async function composeHaiku(client) {
   const Word = z.enum([...new Set(offer.flat().map((c) => c.word))]);
   const Haiku = z.object({ line1: z.array(Word), line2: z.array(Word), line3: z.array(Word) });
 
-  const messages = [{ role: "user", content: composePrompt(offer) }];
+  // Left alone, the model returns to the same few images. Requiring a different
+  // randomly chosen word each time spreads the haiku across the whole set.
+  const anchors = offer.flat().filter((c) => !CONNECTORS.has(c.word) && c.word.length > 2);
+  const anchor = anchors[Math.floor(Math.random() * anchors.length)].word;
+
+  const messages = [{ role: "user", content: composePrompt(offer, anchor) }];
 
   // One call normally settles it. A second call, with the faults named, is the
   // backstop. Only an exact 5-7-5 is ever returned.
@@ -171,8 +180,9 @@ export async function composeHaiku(client) {
 
     const lines = [draft.line1, draft.line2, draft.line3];
     const issues = problems(lines);
+    if (!lines.flat().includes(anchor)) issues.push(`The haiku must include the word "${anchor}".`);
     console.info(`[compose] call ${call}: ${lines.map((l) => l.join(" ")).join(" / ")}${issues.length ? ` -> ${issues.join(" ")}` : " -> fits"}`);
-    if (issues.length === 0) return { lines: assignCubes(lines), words: lines, calls: call, usage };
+    if (issues.length === 0) return { lines: assignCubes(lines), words: lines, anchor, calls: call, usage };
     messages.push(
       { role: "assistant", content: response.content },
       { role: "user", content: `Close, but it does not fit the cubes yet:\n- ${issues.join("\n- ")}\nRevise the haiku so every line fits exactly, keeping it natural.` },
