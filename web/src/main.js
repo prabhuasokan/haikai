@@ -111,6 +111,13 @@ const labelGeometry = new THREE.PlaneGeometry(1 - CORNER * 2 + 0.02, 1 - CORNER 
 /** World-space frame at the z = 0 plane, set by layout(). */
 const view = { width: 1, height: 1, distance: 36, halfW: 4.7, halfH: 10, playHalfW: 4.7 };
 let blockCenter = new THREE.Vector3(0, 4, 0);
+
+// Pinch to zoom the block for reading small words; two fingers also slide it.
+const MAX_ZOOM = 2.6;
+let zoom = 1, zoomTarget = 1;
+const pan = new THREE.Vector3(), panTarget = new THREE.Vector3();
+/** Where the block's centre is right now, pan included. */
+const blockOrigin = () => blockCenter.clone().add(pan);
 let rowY = [-3, -4.8, -6.6];
 let blockRot = mul(quat(18, X), quat(-28, Y));
 const spin = new THREE.Vector2(1.1, 0); // rad/s: yaw, pitch
@@ -333,8 +340,11 @@ function tick(rawDt) {
     }
     blockRot.normalize();
   }
-  blockRoot.position.copy(blockCenter);
+  zoom += (zoomTarget - zoom) * (1 - Math.exp(-dt * 16));
+  pan.lerp(panTarget, 1 - Math.exp(-dt * 16));
+  blockRoot.position.copy(blockCenter).add(pan);
   blockRoot.quaternion.copy(blockRot);
+  blockRoot.scale.setScalar(zoom);
 
   const stiffness = 110;
   const damping = 2 * Math.sqrt(stiffness) * 0.72;
@@ -403,12 +413,14 @@ function intersect(origin, direction, half) {
 function hitTest(x, y) {
   const world = rayAt(x, y);
   const blockInverse = blockRot.clone().invert();
-  const blockOrigin = act(blockInverse, world.origin.clone().sub(blockCenter));
-  const blockDirection = act(blockInverse, world.direction);
+  // Into the block's own space, which is rotated, panned and zoomed. Dividing
+  // the direction by the zoom keeps hit distances comparable with tray cubes.
+  const blockLocalOrigin = act(blockInverse, world.origin.clone().sub(blockOrigin())).divideScalar(zoom);
+  const blockDirection = act(blockInverse, world.direction).divideScalar(zoom);
 
   let best = null;
   cubes.forEach((cube, index) => {
-    const o = cube.inTray ? world.origin : blockOrigin;
+    const o = cube.inTray ? world.origin : blockLocalOrigin;
     const d = cube.inTray ? world.direction : blockDirection;
     const inverse = cube.rot.clone().invert();
     const hit = intersect(act(inverse, o.clone().sub(cube.pos)), act(inverse, d), 0.5 * cube.scale);
@@ -423,7 +435,40 @@ const touch = { kind: "none", cube: -1, startX: 0, startY: 0, lastX: 0, lastY: 0
 const HOLD_MS = 240;   // press this long on a picked cube to lift it
 const SLOP = 10;       // movement, in pixels, that turns a press into a swipe
 
+const pointers = new Map();
+const pinch = { startDistance: 1, startZoom: 1, midX: 0, midY: 0 };
+
+function pinchGeometry() {
+  const [a, b] = [...pointers.values()];
+  return { distance: Math.max(Math.hypot(a.x - b.x, a.y - b.y), 1), midX: (a.x + b.x) / 2, midY: (a.y + b.y) / 2 };
+}
+
+/** A second finger turns whatever was happening into a pinch. */
+function beginPinch() {
+  clearTimeout(touch.holdTimer);
+  if (touch.kind === "drag") { touch.kind = "none"; endDrag(); }
+  touch.kind = "pinch";
+  spin.set(0, 0);
+  const { distance, midX, midY } = pinchGeometry();
+  Object.assign(pinch, { startDistance: distance, startZoom: zoomTarget, midX, midY });
+}
+
+function setZoom(value) {
+  zoomTarget = Math.min(MAX_ZOOM, Math.max(1, value));
+  // The further in, the further the block may slide; at rest it is centred.
+  const limitX = (zoomTarget - 1) * 4.2, limitY = (zoomTarget - 1) * 2.4;
+  panTarget.x = Math.min(limitX, Math.max(-limitX, panTarget.x));
+  panTarget.y = Math.min(limitY, Math.max(-limitY, panTarget.y));
+  idleTime = 0;
+}
+
 canvas.addEventListener("pointerdown", (event) => {
+  pointers.set(event.pointerId, localPoint(event));
+  if (pointers.size === 2) {
+    try { canvas.setPointerCapture(event.pointerId); } catch { /* not a live pointer */ }
+    beginPinch();
+    return;
+  }
   if (touch.kind !== "none") return;
   try { canvas.setPointerCapture(event.pointerId); } catch { /* not a live pointer */ }
   const { x, y } = localPoint(event);
@@ -443,6 +488,17 @@ canvas.addEventListener("pointerdown", (event) => {
 });
 
 canvas.addEventListener("pointermove", (event) => {
+  if (pointers.has(event.pointerId)) pointers.set(event.pointerId, localPoint(event));
+  if (touch.kind === "pinch") {
+    if (pointers.size < 2) return;
+    const { distance, midX, midY } = pinchGeometry();
+    const unitsPerPixel = (2 * view.halfW) / view.width;
+    panTarget.x += (midX - pinch.midX) * unitsPerPixel;
+    panTarget.y -= (midY - pinch.midY) * unitsPerPixel;
+    Object.assign(pinch, { midX, midY });
+    setZoom(pinch.startZoom * (distance / pinch.startDistance));
+    return;
+  }
   if (touch.kind === "tray" || touch.kind === "drag") {
     const { x, y } = localPoint(event);
     Object.assign(touch, { lastX: x, lastY: y });
@@ -468,6 +524,15 @@ canvas.addEventListener("pointermove", (event) => {
 });
 
 function endTouch(event) {
+  pointers.delete(event.pointerId);
+  if (touch.kind === "pinch") {
+    // Stay in the pinch until every finger is up, so lifting one does not pick a cube.
+    if (pointers.size === 0) {
+      touch.kind = "none";
+      if (zoomTarget < 1.06) setZoom(1);
+    }
+    return;
+  }
   if (touch.kind === "none") return;
   const { x, y } = localPoint(event);
   const dx = x - touch.startX, dy = y - touch.startY;
@@ -495,6 +560,17 @@ function endTouch(event) {
 canvas.addEventListener("pointerup", endTouch);
 canvas.addEventListener("pointercancel", endTouch);
 
+// Trackpad pinch (and ctrl + wheel) zooms on a computer.
+canvas.addEventListener("wheel", (event) => {
+  if (!event.ctrlKey) return;
+  event.preventDefault();
+  setZoom(zoomTarget * Math.exp(-event.deltaY * 0.01));
+}, { passive: false });
+// Safari would otherwise zoom the whole page on a pinch.
+for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
+  document.addEventListener(type, (event) => event.preventDefault());
+}
+
 function localPoint(event) {
   const rect = canvas.getBoundingClientRect();
   return { x: event.clientX - rect.left, y: event.clientY - rect.top };
@@ -521,9 +597,10 @@ function pick(index, face, line = null) {
   }
 
   // Re-parent from the spinning block to the still world, keeping its pose.
-  cube.pos = act(blockRot, cube.pos).add(blockCenter);
+  cube.pos = act(blockRot, cube.pos.multiplyScalar(zoom)).add(blockOrigin());
   cube.rot = mul(blockRot, cube.rot);
-  cube.vel = act(blockRot, cube.vel);
+  cube.vel = act(blockRot, cube.vel).multiplyScalar(zoom);
+  cube.scale *= zoom;
   scene.add(cube.group);
   Object.assign(cube, { inTray: true, delay: 0, frontFace: face });
   cube.targetRot = mul(quat(Math.random() * 5 - 2.5, Z), frontRotation(face));
@@ -558,9 +635,10 @@ function returnToBlock(index, delay = 0) {
   const cube = cubes[index];
   if (!cube.inTray) return;
   const inverse = blockRot.clone().invert();
-  cube.pos = act(inverse, cube.pos.clone().sub(blockCenter));
+  cube.pos = act(inverse, cube.pos.clone().sub(blockOrigin())).divideScalar(zoom);
   cube.rot = mul(inverse, cube.rot);
-  cube.vel = act(inverse, cube.vel);
+  cube.vel = act(inverse, cube.vel).divideScalar(zoom);
+  cube.scale /= zoom;
   blockRoot.add(cube.group);
   Object.assign(cube, {
     inTray: false, delay, targetPos: slotPosition(cube.slot), targetRot: cube.homeRot.clone(), targetScale: 1,
@@ -809,7 +887,8 @@ requestAnimationFrame(frame);
 
 // For tests and debugging from the console.
 window.haikai = {
-  cubes, lines, view, tick, pick, shuffle, compose, clearTray, unfold,
+  cubes, lines, view, tick, pick, shuffle, compose, clearTray, unfold, setZoom,
+  zoom: () => zoom,
   reading: () => reading, composer: () => lastComposer,
   render: () => renderer.render(scene, camera),
   text: () => lines.map((line) => line.map(faceText).filter(Boolean).join(" ")),
