@@ -1,0 +1,557 @@
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { cubeFaces, isPrompt, syllables } from "./words.js";
+import { compose as composeHaiku, TARGETS } from "./composer.js";
+
+// ---------------------------------------------------------------- constants
+
+const COLUMNS = 7, ROWS = 3, LAYERS = 2;
+const PITCH = 1.03;
+const FOV = 30;
+const MAX_PER_LINE = 7;
+const IVORY = "#f4e9c6", INK = "#333030", RED = "#b01f2b";
+
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+const quat = (degrees, axis) => new THREE.Quaternion().setFromAxisAngle(axis, (degrees * Math.PI) / 180);
+const mul = (a, b) => a.clone().multiply(b);
+const act = (q, v) => v.clone().applyQuaternion(q);
+
+// Face order: 0 +Z, 1 -Z, 2 +X, 3 -X, 4 +Y, 5 -Y.
+const FACE_ROTATIONS = [quat(0, Y), quat(180, Y), quat(90, Y), quat(-90, Y), quat(-90, X), quat(90, X)];
+const FACE_NORMALS = [
+  new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, -1), new THREE.Vector3(1, 0, 0),
+  new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, -1, 0),
+];
+/** Rotation that brings face `i` to the front with its word upright. */
+const frontRotation = (face) => FACE_ROTATIONS[face].clone().invert();
+const randomInt = (n) => Math.floor(Math.random() * n);
+const randomHomeRotation = () => mul(quat(randomInt(4) * 90, Z), frontRotation(randomInt(6)));
+
+// --------------------------------------------------------------------- scene
+
+const stage = document.getElementById("stage");
+const canvas = document.getElementById("scene");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.3;
+
+const camera = new THREE.PerspectiveCamera(FOV, 1, 4, 200);
+const blockRoot = new THREE.Group();
+scene.add(blockRoot);
+
+const key = new THREE.DirectionalLight(0xffedd0, 2.5);
+key.position.set(-7, 11, 14);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 60 });
+key.shadow.bias = -0.0004;
+key.shadow.normalBias = 0.02;
+scene.add(key);
+
+const fill = new THREE.DirectionalLight(0xffd6c8, 0.75);
+fill.position.set(9, -2, 10);
+scene.add(fill);
+
+// ------------------------------------------------------------- cube textures
+
+function faceTexture(text) {
+  const side = 192;
+  const c = document.createElement("canvas");
+  c.width = c.height = side;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = IVORY;
+  ctx.fillRect(0, 0, side, side);
+
+  if (text) {
+    const prompt = isPrompt(text);
+    // Prompts stack one word per line, like the printed cubes.
+    const lines = prompt ? text.split(" ") : [text];
+    const family = 'HaikaiCondensed, "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
+    let size = side * (prompt ? 0.21 : 0.25);
+    const fits = () => {
+      ctx.font = `bold ${size}px ${family}`;
+      const widest = Math.max(...lines.map((l) => ctx.measureText(l).width));
+      return widest <= side * 0.84 && lines.length * size * 0.95 <= side * 0.8;
+    };
+    while (size > 10 && !fits()) size -= 2;
+    ctx.fillStyle = prompt ? RED : INK;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const lineHeight = size * 0.95;
+    lines.forEach((line, i) => {
+      ctx.fillText(line, side / 2, side / 2 + (i - (lines.length - 1) / 2) * lineHeight + size * 0.04);
+    });
+  }
+  const texture = new THREE.CanvasTexture(c);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return texture;
+}
+
+const surface = { roughness: 0.38, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.2 };
+const bodyMaterial = new THREE.MeshPhysicalMaterial({ color: IVORY, ...surface });
+const CORNER = 0.085;
+const bodyGeometry = new RoundedBoxGeometry(1, 1, 1, 4, CORNER);
+const labelGeometry = new THREE.PlaneGeometry(1 - CORNER * 2 + 0.02, 1 - CORNER * 2 + 0.02);
+
+// --------------------------------------------------------------------- state
+
+/** World-space frame at the z = 0 plane, set by layout(). */
+const view = { width: 1, height: 1, distance: 36, halfW: 4.7, halfH: 10, playHalfW: 4.7 };
+let blockCenter = new THREE.Vector3(0, 4, 0);
+let rowY = [-3, -4.8, -6.6];
+let blockRot = mul(quat(18, X), quat(-28, Y));
+const spin = new THREE.Vector2(1.1, 0); // rad/s: yaw, pitch
+let idleTime = 0;
+
+const cubes = [];
+const lines = [[], [], []];
+let activeLine = 0;
+let composing = false;
+
+function slotPosition(slot) {
+  const x = slot % COLUMNS, y = Math.floor(slot / COLUMNS) % ROWS, z = Math.floor(slot / (COLUMNS * ROWS));
+  return new THREE.Vector3(
+    (x - (COLUMNS - 1) / 2) * PITCH, (y - (ROWS - 1) / 2) * PITCH, (z - (LAYERS - 1) / 2) * PITCH);
+}
+
+function buildCubes() {
+  const count = COLUMNS * ROWS * LAYERS;
+  const slots = [...Array(count).keys()].sort(() => Math.random() - 0.5);
+  cubeFaces(count).forEach((faces, index) => {
+    const group = new THREE.Group();
+    const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+    body.castShadow = body.receiveShadow = true;
+    group.add(body);
+    faces.forEach((text, f) => {
+      if (!text) return;
+      const label = new THREE.Mesh(
+        labelGeometry, new THREE.MeshPhysicalMaterial({ map: faceTexture(text), ...surface }));
+      label.quaternion.copy(FACE_ROTATIONS[f]);
+      label.position.copy(FACE_NORMALS[f]).multiplyScalar(0.5015);
+      label.receiveShadow = true;
+      group.add(label);
+    });
+    blockRoot.add(group);
+
+    const slot = slots[index];
+    const home = slotPosition(slot);
+    const homeRot = randomHomeRotation();
+    // Start scattered and small; the springs assemble the block.
+    const scatter = home.clone().multiplyScalar(3.2)
+      .add(new THREE.Vector3(Math.random() * 6 - 3, Math.random() * 6 - 3, Math.random() * 6 - 3));
+    cubes.push({
+      group, faces, slot, inTray: false, frontFace: 0, homeRot,
+      pos: scatter, vel: new THREE.Vector3(), rot: mul(randomHomeRotation(), quat(40, new THREE.Vector3(1, 1, 0).normalize())),
+      scale: 0.01, targetPos: home, targetRot: homeRot.clone(), targetScale: 1,
+      delay: 0.25 + (slot % COLUMNS) * 0.045 + Math.random() * 0.25,
+    });
+  });
+}
+
+// -------------------------------------------------------------------- layout
+
+function layout() {
+  const width = stage.clientWidth, height = stage.clientHeight;
+  if (width < 10 || height < 10) return;
+  renderer.setSize(width, height, false);
+  const aspect = width / height;
+  const tanHalf = Math.tan((FOV * Math.PI) / 360);
+  // Keep the block's width and the full column of block + lines in frame.
+  const distance = Math.max(4.7 / (tanHalf * aspect), 9.9 / tanHalf);
+  Object.assign(view, {
+    width, height, distance, halfH: distance * tanHalf, halfW: distance * tanHalf * aspect,
+  });
+  view.playHalfW = Math.min(view.halfW, 4.7);
+  camera.aspect = aspect;
+  camera.position.set(0, 0, distance);
+  camera.updateProjectionMatrix();
+
+  blockCenter = new THREE.Vector3(0, view.halfH * 0.46, 0);
+  rowY = [-0.16, -0.33, -0.5].map((f) => f * view.halfH);
+  layoutTray();
+  layoutGuides();
+}
+
+function layoutTray() {
+  lines.forEach((line, lineIndex) => {
+    const n = line.length;
+    if (!n) return;
+    const scale = Math.min(1.32, (view.playHalfW * 2 * 0.9) / (n * 1.07));
+    line.forEach((cubeIndex, i) => {
+      const cube = cubes[cubeIndex];
+      cube.targetPos = new THREE.Vector3((i - (n - 1) / 2) * scale * 1.07, rowY[lineIndex], 0);
+      cube.targetScale = scale;
+    });
+  });
+}
+
+// ------------------------------------------------------------------ overlay
+
+const guides = [...document.querySelectorAll(".guide")];
+const hint = document.getElementById("hint");
+const clearButton = document.getElementById("clear");
+const shuffleButton = document.getElementById("shuffle");
+const composeButton = document.getElementById("compose");
+
+const faceText = (cubeIndex) => cubes[cubeIndex].faces[cubes[cubeIndex].frontFace];
+const pickedCount = () => lines.reduce((sum, line) => sum + line.length, 0);
+
+function layoutGuides() {
+  const playWidth = (view.playHalfW / view.halfW) * view.width;
+  guides.forEach((guide, i) => {
+    const rowScreenY = (0.5 - rowY[i] / (2 * view.halfH)) * view.height;
+    const rowHeight = view.height * 0.085;
+    guide.style.width = `${playWidth}px`;
+    guide.style.height = `${rowHeight}px`;
+    guide.style.top = `${rowScreenY + view.height * 0.008 - rowHeight / 2}px`;
+  });
+  const first = (0.5 - rowY[0] / (2 * view.halfH)) * view.height;
+  hint.style.top = `${first - view.height * 0.022}px`;
+}
+
+function publish() {
+  guides.forEach((guide, i) => {
+    const count = lines[i].reduce((sum, c) => sum + syllables(faceText(c)), 0);
+    guide.querySelector(".count").textContent = `${count}/${TARGETS[i]}`;
+    guide.classList.toggle("active", i === activeLine);
+    guide.classList.toggle("empty", lines[i].length === 0);
+    guide.setAttribute("aria-label", `Line ${i + 1}: ${lines[i].map(faceText).filter(Boolean).join(" ")}`);
+  });
+  const any = pickedCount() > 0;
+  hint.classList.toggle("hidden", any);
+  clearButton.disabled = !any || composing;
+  shuffleButton.disabled = composing;
+  composeButton.disabled = composing;
+  composeButton.classList.toggle("busy", composing);
+  composeButton.querySelector("span").textContent = composing ? "Composing" : "Compose";
+}
+
+const buzz = (ms) => navigator.vibrate?.(ms);
+
+// -------------------------------------------------------------- frame update
+
+function applyCube(cube) {
+  cube.group.position.copy(cube.pos);
+  cube.group.quaternion.copy(cube.rot);
+  cube.group.scale.setScalar(cube.scale);
+}
+
+function tick(rawDt) {
+  const dt = Math.min(rawDt, 1 / 30);
+
+  // Block spin with inertia, plus a slow drift when left alone.
+  if (touch.kind !== "block") {
+    idleTime += dt;
+    if (composing) spin.x += (1.6 - spin.x) * (1 - Math.exp(-dt * 3));
+    if (spin.length() * dt > 1e-6) {
+      blockRot = mul(mul(new THREE.Quaternion().setFromAxisAngle(Y, spin.x * dt),
+        new THREE.Quaternion().setFromAxisAngle(X, spin.y * dt)), blockRot);
+    }
+    spin.multiplyScalar(Math.exp(-dt * 2.2));
+    if (idleTime > 2.5) {
+      const drift = 0.07 * Math.min(1, (idleTime - 2.5) / 2);
+      blockRot = mul(new THREE.Quaternion().setFromAxisAngle(Y, drift * dt), blockRot);
+    }
+    blockRot.normalize();
+  }
+  blockRoot.position.copy(blockCenter);
+  blockRoot.quaternion.copy(blockRot);
+
+  const stiffness = 110;
+  const damping = 2 * Math.sqrt(stiffness) * 0.72;
+  for (const cube of cubes) {
+    if (cube.delay > 0) {
+      cube.delay -= dt;
+      cube.pos.addScaledVector(cube.vel, dt);
+      cube.vel.multiplyScalar(Math.exp(-dt * 4));
+      applyCube(cube);
+      continue;
+    }
+    const target = cube.targetPos.clone();
+    if (cube.inTray) {
+      // Arc toward the camera while travelling so cubes clear the block.
+      target.z += Math.min(3.5, cube.targetPos.distanceTo(cube.pos) * 0.6);
+    }
+    const acceleration = target.sub(cube.pos).multiplyScalar(stiffness).addScaledVector(cube.vel, -damping);
+    cube.vel.addScaledVector(acceleration, dt);
+    cube.pos.addScaledVector(cube.vel, dt);
+    cube.rot.slerp(cube.targetRot, 1 - Math.exp(-dt * 9));
+    cube.scale += (cube.targetScale - cube.scale) * (1 - Math.exp(-dt * 10));
+    applyCube(cube);
+  }
+}
+
+// ------------------------------------------------------------------- picking
+
+function rayAt(x, y) {
+  const nx = (x / view.width) * 2 - 1;
+  const ny = 1 - (y / view.height) * 2;
+  const origin = new THREE.Vector3(0, 0, view.distance);
+  const direction = new THREE.Vector3(nx * view.halfW, ny * view.halfH, 0).sub(origin).normalize();
+  return { origin, direction };
+}
+
+function intersect(origin, direction, half) {
+  let tMin = -Infinity, tMax = Infinity, axis = 0, positive = true;
+  const o = origin.toArray(), d = direction.toArray();
+  for (let a = 0; a < 3; a++) {
+    if (Math.abs(d[a]) < 1e-6) {
+      if (Math.abs(o[a]) > half) return null;
+      continue;
+    }
+    let t1 = (-half - o[a]) / d[a], t2 = (half - o[a]) / d[a];
+    let enteredPositive = false;
+    if (t1 > t2) { [t1, t2] = [t2, t1]; enteredPositive = true; }
+    if (t1 > tMin) { tMin = t1; axis = a; positive = enteredPositive; }
+    tMax = Math.min(tMax, t2);
+    if (tMin > tMax) return null;
+  }
+  if (tMin <= 0) return null;
+  const face = [positive ? 2 : 3, positive ? 4 : 5, positive ? 0 : 1][axis];
+  return { t: tMin, face };
+}
+
+/** Nearest cube under the point, and which of its faces was touched. */
+function hitTest(x, y) {
+  const world = rayAt(x, y);
+  const blockInverse = blockRot.clone().invert();
+  const blockOrigin = act(blockInverse, world.origin.clone().sub(blockCenter));
+  const blockDirection = act(blockInverse, world.direction);
+
+  let best = null;
+  cubes.forEach((cube, index) => {
+    const o = cube.inTray ? world.origin : blockOrigin;
+    const d = cube.inTray ? world.direction : blockDirection;
+    const inverse = cube.rot.clone().invert();
+    const hit = intersect(act(inverse, o.clone().sub(cube.pos)), act(inverse, d), 0.5 * cube.scale);
+    if (hit && (!best || hit.t < best.t)) best = { cube: index, face: hit.face, t: hit.t };
+  });
+  return best;
+}
+
+// --------------------------------------------------------------------- touch
+
+const touch = { kind: "none", cube: -1, startX: 0, startY: 0, lastX: 0, lastY: 0, lastTime: 0 };
+
+canvas.addEventListener("pointerdown", (event) => {
+  if (touch.kind !== "none") return;
+  canvas.setPointerCapture(event.pointerId);
+  const { x, y } = localPoint(event);
+  Object.assign(touch, { startX: x, startY: y, lastX: x, lastY: y, lastTime: performance.now() });
+  idleTime = 0;
+  const hit = hitTest(x, y);
+  if (hit && cubes[hit.cube].inTray) {
+    touch.kind = "tray";
+    touch.cube = hit.cube;
+  } else {
+    touch.kind = "block";
+    spin.set(0, 0);
+  }
+});
+
+canvas.addEventListener("pointermove", (event) => {
+  if (touch.kind !== "block") return;
+  const { x, y } = localPoint(event);
+  const dx = x - touch.lastX, dy = y - touch.lastY;
+  const now = performance.now();
+  const dt = Math.max((now - touch.lastTime) / 1000, 1 / 240);
+  Object.assign(touch, { lastX: x, lastY: y, lastTime: now });
+
+  const radiansPerPixel = 0.0085 * (402 / Math.min(view.width, 520));
+  const yaw = dx * radiansPerPixel, pitch = dy * radiansPerPixel;
+  blockRot = mul(mul(new THREE.Quaternion().setFromAxisAngle(Y, yaw),
+    new THREE.Quaternion().setFromAxisAngle(X, pitch)), blockRot).normalize();
+  spin.set(spin.x * 0.6 + (yaw / dt) * 0.4, spin.y * 0.6 + (pitch / dt) * 0.4);
+});
+
+function endTouch(event) {
+  if (touch.kind === "none") return;
+  const { x, y } = localPoint(event);
+  const dx = x - touch.startX, dy = y - touch.startY;
+  const moved = Math.hypot(dx, dy);
+  const kind = touch.kind;
+  touch.kind = "none";
+  idleTime = 0;
+
+  if (kind === "tray") {
+    if (moved < 10) returnToBlock(touch.cube);
+    else roll(touch.cube, dx, dy);
+  } else {
+    if (performance.now() - touch.lastTime > 80) spin.set(0, 0);
+    if (spin.length() > 14) spin.setLength(14);
+    if (moved < 10) {
+      spin.set(0, 0);
+      const hit = composing ? null : hitTest(x, y);
+      if (hit && !cubes[hit.cube].inTray) pick(hit.cube, hit.face);
+    }
+  }
+}
+canvas.addEventListener("pointerup", endTouch);
+canvas.addEventListener("pointercancel", endTouch);
+
+function localPoint(event) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+}
+
+// ------------------------------------------------------------------- actions
+
+function pick(index, face, line = null) {
+  const cube = cubes[index];
+  if (cube.inTray) return;
+  if (line !== null) {
+    activeLine = line;
+  } else if (lines[activeLine].length >= MAX_PER_LINE) {
+    const roomy = lines.findIndex((l) => l.length < MAX_PER_LINE);
+    if (roomy >= 0) activeLine = roomy;
+  }
+  if (lines[activeLine].length >= MAX_PER_LINE) return;
+
+  // Re-parent from the spinning block to the still world, keeping its pose.
+  cube.pos = act(blockRot, cube.pos).add(blockCenter);
+  cube.rot = mul(blockRot, cube.rot);
+  cube.vel = act(blockRot, cube.vel);
+  scene.add(cube.group);
+  Object.assign(cube, { inTray: true, delay: 0, frontFace: face });
+  cube.targetRot = mul(quat(Math.random() * 5 - 2.5, Z), frontRotation(face));
+  lines[activeLine].push(index);
+  layoutTray();
+  buzz(8);
+
+  // Move on once the line has its syllables.
+  const count = lines[activeLine].reduce((sum, c) => sum + syllables(faceText(c)), 0);
+  if (line === null && count >= TARGETS[activeLine] && activeLine < 2 && lines[activeLine + 1].length === 0) {
+    activeLine += 1;
+  }
+  publish();
+}
+
+function returnToBlock(index, delay = 0) {
+  const cube = cubes[index];
+  if (!cube.inTray) return;
+  const inverse = blockRot.clone().invert();
+  cube.pos = act(inverse, cube.pos.clone().sub(blockCenter));
+  cube.rot = mul(inverse, cube.rot);
+  cube.vel = act(inverse, cube.vel);
+  blockRoot.add(cube.group);
+  Object.assign(cube, {
+    inTray: false, delay, targetPos: slotPosition(cube.slot), targetRot: cube.homeRot.clone(), targetScale: 1,
+  });
+  lines.forEach((line, i) => { lines[i] = line.filter((c) => c !== index); });
+  layoutTray();
+  publish();
+}
+
+/** Swipe a tray cube to turn it to a neighbouring face. */
+function roll(index, dx, dy) {
+  const cube = cubes[index];
+  const turn = Math.abs(dx) > Math.abs(dy) ? quat(dx > 0 ? 90 : -90, Y) : quat(dy > 0 ? 90 : -90, X);
+  const rolled = mul(turn, frontRotation(cube.frontFace));
+  let front = 0, bestZ = -Infinity;
+  FACE_NORMALS.forEach((normal, f) => {
+    const z = act(rolled, normal).z;
+    if (z > bestZ) { bestZ = z; front = f; }
+  });
+  cube.frontFace = front;
+  cube.targetRot = frontRotation(front);
+  buzz(5);
+  publish();
+}
+
+function clearTray() {
+  let delay = 0;
+  for (const line of lines.map((l) => [...l])) {
+    for (const index of line) {
+      returnToBlock(index, delay);
+      delay += 0.035;
+    }
+  }
+  activeLine = 0;
+  publish();
+}
+
+function shuffle() {
+  if (composing) return;
+  const inBlock = cubes.filter((cube) => !cube.inTray);
+  const newSlots = inBlock.map((cube) => cube.slot).sort(() => Math.random() - 0.5);
+  inBlock.forEach((cube, n) => {
+    // Loosen: drift outward, then spring into the new slot and facing.
+    const outward = cube.pos.clone()
+      .add(new THREE.Vector3(Math.random() * 0.6 - 0.3, Math.random() * 0.6 - 0.3, Math.random() * 0.6 - 0.3))
+      .normalize();
+    cube.vel.addScaledVector(outward, 3.5 + Math.random() * 3);
+    cube.delay = 0.16 + Math.random() * 0.32;
+    cube.slot = newSlots[n];
+    cube.homeRot = randomHomeRotation();
+    cube.targetPos = slotPosition(cube.slot);
+    cube.targetRot = cube.homeRot.clone();
+  });
+  spin.x += Math.random() < 0.5 ? 3.2 : -3.2;
+  spin.y += Math.random() - 0.5;
+  idleTime = 0;
+  buzz(12);
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Compose a haiku automatically and fly its cubes out one by one. */
+async function compose() {
+  if (composing) return;
+  composing = true;
+  clearTray();
+  idleTime = 0;
+  publish();
+  const plan = composeHaiku(cubes.map((cube) => cube.faces));
+  await sleep(1100);
+  for (const [line, picks] of plan.entries()) {
+    for (const item of picks) {
+      pick(item.cube, item.face, line);
+      await sleep(170);
+    }
+    await sleep(160);
+  }
+  composing = false;
+  publish();
+}
+
+// ---------------------------------------------------------------------- boot
+
+guides.forEach((guide, i) => guide.addEventListener("click", () => { activeLine = i; publish(); }));
+clearButton.addEventListener("click", clearTray);
+shuffleButton.addEventListener("click", shuffle);
+composeButton.addEventListener("click", compose);
+
+// The cube faces are drawn to canvases, so the face font must be ready first.
+try { await document.fonts.load('bold 40px HaikaiCondensed'); } catch { /* fall back to the next font */ }
+
+buildCubes();
+layout();
+publish();
+new ResizeObserver(layout).observe(stage);
+
+let last = performance.now();
+function frame(now) {
+  tick((now - last) / 1000);
+  last = now;
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// For tests and debugging from the console.
+window.haikai = {
+  cubes, lines, view, tick, pick, shuffle, compose, clearTray,
+  render: () => renderer.render(scene, camera),
+  text: () => lines.map((line) => line.map(faceText).filter(Boolean).join(" ")),
+};

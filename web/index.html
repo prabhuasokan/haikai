@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#2a070a">
+  <title>haikai 俳諧</title>
+  <meta name="description" content="Spin a block of word cubes and build a haiku.">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="stage">
+    <canvas id="scene" aria-label="A block of word cubes. Drag to spin it, tap a cube to pick it."></canvas>
+
+    <header>
+      <h1>haikai</h1>
+      <p lang="ja">俳諧</p>
+    </header>
+
+    <p id="hint">spin the block · tap a cube</p>
+
+    <button class="guide" type="button"><i></i><span class="count">0/5</span></button>
+    <button class="guide" type="button"><i></i><span class="count">0/7</span></button>
+    <button class="guide" type="button"><i></i><span class="count">0/5</span></button>
+
+    <nav>
+      <button id="clear" type="button" aria-label="Clear" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+      </button>
+      <button id="shuffle" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></svg>
+        <span>Shuffle</span>
+      </button>
+      <button id="compose" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9z"/><path d="M18 14l.9 2.1L21 17l-2.1.9L18 20l-.9-2.1L15 17l2.1-.9z"/></svg>
+        <span>Compose</span>
+      </button>
+    </nav>
+  </main>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
