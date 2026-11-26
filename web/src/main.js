@@ -125,6 +125,16 @@ let idleTime = 0;
 
 const cubes = [];
 const lines = [[], [], []];
+
+// Focus: a tapped cube comes forward, large, to be turned before it is placed.
+const focus = { cube: -1 };
+const FOCUS_SCALE = 2.5, FOCUS_Z = 7;
+const scrim = new THREE.Mesh(
+  new THREE.PlaneGeometry(400, 400),
+  new THREE.MeshBasicMaterial({ color: 0x0a0203, transparent: true, opacity: 0, depthWrite: false }));
+scrim.position.z = 4.2;   // in front of the block and the lines, behind the focused cube
+scrim.visible = false;
+scene.add(scrim);
 let activeLine = 0;
 let composing = false;
 
@@ -224,6 +234,7 @@ const composeButton = document.getElementById("compose");
 const unfoldArea = document.getElementById("unfold");
 const unfoldButton = document.getElementById("unfold-button");
 const readingText = document.getElementById("reading");
+const focusHint = document.getElementById("focus-hint");
 
 const faceText = (cubeIndex) => cubes[cubeIndex].faces[cubes[cubeIndex].frontFace];
 const pickedCount = () => lines.reduce((sum, line) => sum + line.length, 0);
@@ -241,6 +252,10 @@ function layoutGuides() {
   const third = (0.5 - rowY[2] / (2 * view.halfH)) * view.height;
   unfoldArea.style.top = `${third + view.height * (0.008 + 0.0425) + 8}px`;
   unfoldArea.style.width = `${Math.min(view.width - 44, 520)}px`;
+  // The focus hint sits just under the enlarged cube.
+  const nearer = view.distance / (view.distance - FOCUS_Z);
+  const underCube = (focusPosition().y - FOCUS_SCALE * 0.62) * nearer;
+  focusHint.style.top = `${(0.5 - underCube / (2 * view.halfH)) * view.height + 14}px`;
   const first = (0.5 - rowY[0] / (2 * view.halfH)) * view.height;
   hint.style.top = `${first - view.height * 0.022}px`;
 }
@@ -254,7 +269,8 @@ function publish() {
     guide.setAttribute("aria-label", `Line ${i + 1}: ${lines[i].map(faceText).filter(Boolean).join(" ")}`);
   });
   const any = pickedCount() > 0;
-  hint.classList.toggle("hidden", any);
+  hint.classList.toggle("hidden", any || focus.cube >= 0);
+  focusHint.classList.toggle("hidden", focus.cube < 0);
   clearButton.disabled = !any || composing;
   shuffleButton.disabled = composing;
   composeButton.disabled = composing;
@@ -346,6 +362,10 @@ function tick(rawDt) {
   blockRoot.quaternion.copy(blockRot);
   blockRoot.scale.setScalar(zoom);
 
+  const dim = focus.cube >= 0 ? 0.62 : 0;
+  scrim.material.opacity += (dim - scrim.material.opacity) * (1 - Math.exp(-dt * 10));
+  scrim.visible = scrim.material.opacity > 0.01;
+
   const stiffness = 110;
   const damping = 2 * Math.sqrt(stiffness) * 0.72;
   for (const cube of cubes) {
@@ -420,8 +440,9 @@ function hitTest(x, y) {
 
   let best = null;
   cubes.forEach((cube, index) => {
-    const o = cube.inTray ? world.origin : blockLocalOrigin;
-    const d = cube.inTray ? world.direction : blockDirection;
+    const inWorld = cube.inTray || cube.inFocus;
+    const o = inWorld ? world.origin : blockLocalOrigin;
+    const d = inWorld ? world.direction : blockDirection;
     const inverse = cube.rot.clone().invert();
     const hit = intersect(act(inverse, o.clone().sub(cube.pos)), act(inverse, d), 0.5 * cube.scale);
     if (hit && (!best || hit.t < best.t)) best = { cube: index, face: hit.face, t: hit.t };
@@ -474,6 +495,10 @@ canvas.addEventListener("pointerdown", (event) => {
   const { x, y } = localPoint(event);
   Object.assign(touch, { startX: x, startY: y, lastX: x, lastY: y, lastTime: performance.now() });
   idleTime = 0;
+  if (focus.cube >= 0) {
+    touch.kind = "focus";   // while a cube is in focus, every touch belongs to it
+    return;
+  }
   const hit = hitTest(x, y);
   if (hit && cubes[hit.cube].inTray) {
     touch.kind = "tray";
@@ -497,6 +522,17 @@ canvas.addEventListener("pointermove", (event) => {
     panTarget.y -= (midY - pinch.midY) * unitsPerPixel;
     Object.assign(pinch, { midX, midY });
     setZoom(pinch.startZoom * (distance / pinch.startDistance));
+    return;
+  }
+  if (touch.kind === "focus") {
+    // Turn the focused cube freely under the finger.
+    const { x, y } = localPoint(event);
+    const cube = cubes[focus.cube];
+    const turn = mul(new THREE.Quaternion().setFromAxisAngle(Y, (x - touch.lastX) * 0.012),
+      new THREE.Quaternion().setFromAxisAngle(X, (y - touch.lastY) * 0.012));
+    cube.rot = mul(turn, cube.rot).normalize();
+    cube.targetRot = cube.rot.clone();
+    Object.assign(touch, { lastX: x, lastY: y });
     return;
   }
   if (touch.kind === "tray" || touch.kind === "drag") {
@@ -542,7 +578,9 @@ function endTouch(event) {
   idleTime = 0;
   clearTimeout(touch.holdTimer);
 
-  if (kind === "drag") {
+  if (kind === "focus") {
+    endFocusTouch(x, y, moved);
+  } else if (kind === "drag") {
     endDrag();
   } else if (kind === "tray") {
     if (moved < 10) returnToBlock(touch.cube);
@@ -553,7 +591,7 @@ function endTouch(event) {
     if (moved < 10) {
       spin.set(0, 0);
       const hit = composing ? null : hitTest(x, y);
-      if (hit && !cubes[hit.cube].inTray) pick(hit.cube, hit.face);
+      if (hit && !cubes[hit.cube].inTray) focusCube(hit.cube, hit.face);
     }
   }
 }
@@ -578,6 +616,65 @@ function localPoint(event) {
 
 // ------------------------------------------------------------------- actions
 
+// ------------------------------------------------------------------- focus
+
+const focusPosition = () => new THREE.Vector3(0, blockCenter.y - 0.3, FOCUS_Z);
+
+/** The face of a cube that is currently turned most toward the viewer. */
+function frontFaceOf(cube) {
+  let front = 0, bestZ = -Infinity;
+  FACE_NORMALS.forEach((normal, f) => {
+    const z = act(cube.rot, normal).z;
+    if (z > bestZ) { bestZ = z; front = f; }
+  });
+  return front;
+}
+
+/** Bring a block cube forward, large, showing the face that was tapped. */
+function focusCube(index, face) {
+  const cube = cubes[index];
+  if (cube.inTray || cube.inFocus || composing) return;
+  leaveBlock(cube);
+  Object.assign(cube, { inFocus: true, delay: 0 });
+  cube.targetPos = focusPosition();
+  cube.targetScale = FOCUS_SCALE;
+  cube.targetRot = frontRotation(face);
+  focus.cube = index;
+  buzz(6);
+  publish();
+}
+
+/** After a touch on the focused cube: a turn settles on a face, a tap decides. */
+function endFocusTouch(x, y, moved) {
+  const index = focus.cube;
+  const cube = cubes[index];
+  if (moved >= SLOP) {
+    cube.targetRot = frontRotation(frontFaceOf(cube));   // settle squarely on the nearest face
+    buzz(4);
+    return;
+  }
+  const hit = hitTest(x, y);
+  if (hit && hit.cube === index) {
+    pick(index, frontFaceOf(cube));   // place the word that is facing you
+  } else {
+    returnToBlock(index);             // tapped away: put it back
+  }
+}
+
+/** Put a focused cube back, if there is one. */
+function cancelFocus() {
+  if (focus.cube >= 0) returnToBlock(focus.cube);
+}
+
+/** Re-parent a cube from the spinning block to the still world, keeping its pose. */
+function leaveBlock(cube) {
+  cube.pos = act(blockRot, cube.pos.multiplyScalar(zoom)).add(blockOrigin());
+  cube.rot = mul(blockRot, cube.rot);
+  cube.vel = act(blockRot, cube.vel).multiplyScalar(zoom);
+  cube.scale *= zoom;
+  scene.add(cube.group);
+}
+
 function pick(index, face, line = null) {
   const cube = cubes[index];
   if (cube.inTray) return;
@@ -589,20 +686,18 @@ function pick(index, face, line = null) {
     const weight = syllables(cube.faces[face]);
     const home = [0, 1, 2].map((step) => (activeLine + step) % 3).find((i) => hasRoom(i, weight));
     if (home === undefined) {
-      cube.vel.addScaledVector(cube.pos.clone().normalize(), 2.6);
+      // No line has room: a focused cube shakes, a block cube bulges outward.
+      if (cube.inFocus) cube.vel.x += 5;
+      else cube.vel.addScaledVector(cube.pos.clone().normalize(), 2.6);
       refuse();
       return;
     }
     activeLine = home;
   }
 
-  // Re-parent from the spinning block to the still world, keeping its pose.
-  cube.pos = act(blockRot, cube.pos.multiplyScalar(zoom)).add(blockOrigin());
-  cube.rot = mul(blockRot, cube.rot);
-  cube.vel = act(blockRot, cube.vel).multiplyScalar(zoom);
-  cube.scale *= zoom;
-  scene.add(cube.group);
-  Object.assign(cube, { inTray: true, delay: 0, frontFace: face });
+  if (cube.inFocus) focus.cube = -1;   // already out of the block
+  else leaveBlock(cube);
+  Object.assign(cube, { inTray: true, inFocus: false, delay: 0, frontFace: face });
   cube.targetRot = mul(quat(Math.random() * 5 - 2.5, Z), frontRotation(face));
   lines[activeLine].push(index);
   layoutTray();
@@ -633,7 +728,8 @@ function refuse() {
 
 function returnToBlock(index, delay = 0) {
   const cube = cubes[index];
-  if (!cube.inTray) return;
+  if (!cube.inTray && !cube.inFocus) return;
+  if (focus.cube === index) focus.cube = -1;
   const inverse = blockRot.clone().invert();
   cube.pos = act(inverse, cube.pos.clone().sub(blockOrigin())).divideScalar(zoom);
   cube.rot = mul(inverse, cube.rot);
@@ -641,7 +737,7 @@ function returnToBlock(index, delay = 0) {
   cube.scale /= zoom;
   blockRoot.add(cube.group);
   Object.assign(cube, {
-    inTray: false, delay, targetPos: slotPosition(cube.slot), targetRot: cube.homeRot.clone(), targetScale: 1,
+    inTray: false, inFocus: false, delay, targetPos: slotPosition(cube.slot), targetRot: cube.homeRot.clone(), targetScale: 1,
   });
   lines.forEach((line, i) => { lines[i] = line.filter((c) => c !== index); });
   layoutTray();
@@ -741,6 +837,7 @@ function roll(index, dx, dy) {
 }
 
 function clearTray() {
+  cancelFocus();
   let delay = 0;
   for (const line of lines.map((l) => [...l])) {
     for (const index of line) {
@@ -754,6 +851,7 @@ function clearTray() {
 
 function shuffle() {
   if (composing) return;
+  cancelFocus();
   const inBlock = cubes.filter((cube) => !cube.inTray);
   const newSlots = inBlock.map((cube) => cube.slot).sort(() => Math.random() - 0.5);
   inBlock.forEach((cube, n) => {
@@ -887,7 +985,7 @@ requestAnimationFrame(frame);
 
 // For tests and debugging from the console.
 window.haikai = {
-  cubes, lines, view, tick, pick, shuffle, compose, clearTray, unfold, setZoom,
+  cubes, lines, view, tick, pick, shuffle, compose, clearTray, unfold, setZoom, focusCube, focus,
   zoom: () => zoom,
   reading: () => reading, composer: () => lastComposer,
   render: () => renderer.render(scene, camera),

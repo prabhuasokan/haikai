@@ -87,6 +87,21 @@ header p {
 }
 #hint.hidden { opacity: 0; }
 
+/* Shown under a cube that has been brought forward. */
+#focus-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  font-style: italic;
+  color: rgb(var(--ivory) / 0.7);
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+#focus-hint.hidden { opacity: 0; }
+
 /* One guide per haiku line; tap an empty one to aim the next cube there. */
 .guide {
   position: absolute;
