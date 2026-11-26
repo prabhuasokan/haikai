@@ -167,6 +167,48 @@ header p::after { transform: scaleX(-1); }
 }
 #focus-hint.hidden { opacity: 0; }
 
+/* A short explanation when a word will not fit, shown above the first line. */
+#notice {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 7px 16px;
+  max-width: calc(100% - 36px);
+  border: 1px solid rgb(240 160 112 / 0.5);
+  border-radius: 18px;
+  background: rgb(38 12 10 / 0.92);
+  color: #f6c9a4;
+  font-size: 16px;
+  font-style: italic;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+#notice.hidden { opacity: 0; }
+
+/* The line a held cube cannot join. */
+.guide.refusing i { background: #f0a070; }
+.guide.refusing .count { color: #f0a070; }
+
+/* The counts are syllables, not words; say so once, above the first. */
+.guide .count { position: relative; }
+.guide.first .count::before {
+  content: "syllables";
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  margin-bottom: 3px;
+  font-size: 12px;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0.3px;
+  color: rgb(var(--gold) / 0.5);
+}
+
 /* One guide per haiku line; tap an empty one to aim the next cube there. */
 .guide {
   position: absolute;

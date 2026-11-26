@@ -294,6 +294,7 @@ const unfoldArea = document.getElementById("unfold");
 const unfoldButton = document.getElementById("unfold-button");
 const readingText = document.getElementById("reading");
 const focusHint = document.getElementById("focus-hint");
+const notice = document.getElementById("notice");
 
 const faceText = (cubeIndex) => cubes[cubeIndex].faces[cubes[cubeIndex].frontFace];
 const pickedCount = () => lines.reduce((sum, line) => sum + line.length, 0);
@@ -317,6 +318,7 @@ function layoutGuides() {
   focusHint.style.top = `${(0.5 - underCube / (2 * view.halfH)) * view.height + 14}px`;
   const first = (0.5 - rowY[0] / (2 * view.halfH)) * view.height;
   hint.style.top = `${first - view.height * 0.022}px`;
+  notice.style.top = `${first - view.height * 0.075}px`;
 }
 
 function publish() {
@@ -521,9 +523,10 @@ function hitTest(x, y) {
 
 // --------------------------------------------------------------------- touch
 
-const touch = { kind: "none", cube: -1, startX: 0, startY: 0, lastX: 0, lastY: 0, lastTime: 0, holdTimer: 0, refused: false };
-const HOLD_MS = 240;   // press this long on a picked cube to lift it
-const SLOP = 10;       // movement, in pixels, that turns a press into a swipe
+const touch = { kind: "none", cube: -1, startX: 0, startY: 0, lastX: 0, lastY: 0, lastTime: 0, holdTimer: 0, refused: "" };
+const HOLD_MS = 200;   // press this long on a picked cube to lift it
+const SLOP = 10;       // movement, in pixels, that turns a tap into a swipe
+const HOLD_SLOP = 16;  // a resting finger trembles; allow more while waiting for the hold
 
 const pointers = new Map();
 const pinch = { startDistance: 1, startZoom: 1, midX: 0, midY: 0 };
@@ -554,7 +557,22 @@ function setZoom(value) {
   idleTime = 0;
 }
 
+/** Drop whatever gesture was in flight. Used when its ending was never reported. */
+function abandonTouch() {
+  clearTimeout(touch.holdTimer);
+  const wasDragging = touch.kind === "drag";
+  touch.kind = "none";
+  if (wasDragging) endDrag();
+}
+
 canvas.addEventListener("pointerdown", (event) => {
+  // A first finger means no other touch is down. If an earlier touch never
+  // reported its release, forget it, or every later touch would be ignored or
+  // mistaken for a pinch.
+  if (event.isPrimary) {
+    pointers.clear();
+    abandonTouch();
+  }
   pointers.set(event.pointerId, localPoint(event));
   if (pointers.size === 2) {
     try { canvas.setPointerCapture(event.pointerId); } catch { /* not a live pointer */ }
@@ -611,7 +629,7 @@ canvas.addEventListener("pointermove", (event) => {
     Object.assign(touch, { lastX: x, lastY: y });
     if (touch.kind === "drag") {
       dragTo(x, y);
-    } else if (Math.hypot(x - touch.startX, y - touch.startY) > SLOP) {
+    } else if (Math.hypot(x - touch.startX, y - touch.startY) > HOLD_SLOP) {
       clearTimeout(touch.holdTimer);   // moving early means a swipe, not a hold
     }
     return;
@@ -668,6 +686,9 @@ function endTouch(event) {
 }
 canvas.addEventListener("pointerup", endTouch);
 canvas.addEventListener("pointercancel", endTouch);
+
+// A long press must lift the cube, not open the browser's own menu.
+canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
 // Trackpad pinch (and ctrl + wheel) zooms on a computer.
 canvas.addEventListener("wheel", (event) => {
@@ -760,7 +781,7 @@ function pick(index, face, line = null) {
       // No line has room: a focused cube shakes, a block cube bulges outward.
       if (cube.inFocus) cube.vel.x += 5;
       else cube.vel.addScaledVector(cube.pos.clone().normalize(), 2.6);
-      refuse();
+      refuse(`“${cube.faces[face]}” has ${plural(weight, "syllable")} · no line has room for it`);
       return;
     }
     activeLine = home;
@@ -790,7 +811,24 @@ function hasRoom(i, weight) {
 }
 
 /** A cube that does not fit: a short buzz and a flash on the line counts. */
-function refuse() {
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** Why a word cannot go on a line, in plain words. */
+function whyNot(text, line) {
+  const weight = syllables(text);
+  const left = TARGETS[line] - lineSyllables(line);
+  if (lines[line].length >= TARGETS[line] || left <= 0) return `line ${line + 1} is full`;
+  return `“${text}” has ${plural(weight, "syllable")} · line ${line + 1} has room for ${left}`;
+}
+
+let noticeTimer = 0;
+function refuse(message = "") {
+  if (message) {
+    notice.textContent = message;
+    notice.classList.remove("hidden");
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => notice.classList.add("hidden"), 2600);
+  }
   buzz([8, 50, 8]);
   stage.classList.remove("refuse");
   void stage.offsetWidth;   // restart the flash if it is already running
@@ -831,9 +869,9 @@ function followFinger() {
 
 function beginDrag() {
   if (touch.kind !== "tray" || composing) return;
-  if (Math.hypot(touch.lastX - touch.startX, touch.lastY - touch.startY) > SLOP) return;
+  if (Math.hypot(touch.lastX - touch.startX, touch.lastY - touch.startY) > HOLD_SLOP) return;
   touch.kind = "drag";
-  touch.refused = false;
+  touch.refused = "";
   cubes[touch.cube].dragging = true;
   buzz(10);
   layoutTray();
@@ -843,19 +881,21 @@ function beginDrag() {
 function dragTo(x, y) {
   const index = touch.cube;
   const worldX = ((x / view.width) * 2 - 1) * view.halfW;
-  const worldY = (1 - (y / view.height) * 2) * view.halfH + 0.75;
+  // Judge by where the finger is. The cube floats above it, and people aim with
+  // the finger, often overshooting the top line.
+  const fingerY = (1 - (y / view.height) * 2) * view.halfH;
 
-  // The line under the finger, if it is close to one.
   const spacing = Math.abs(rowY[1] - rowY[0]);
   let line = 0;
-  for (let i = 1; i < 3; i++) if (Math.abs(worldY - rowY[i]) < Math.abs(worldY - rowY[line])) line = i;
-  const overLine = Math.abs(worldY - rowY[line]) < spacing * 0.75;
+  for (let i = 1; i < 3; i++) if (Math.abs(fingerY - rowY[i]) < Math.abs(fingerY - rowY[line])) line = i;
+  // Anywhere from well above the first line to a little below the third counts.
+  const overLine = fingerY < rowY[0] + spacing * 2.2 && fingerY > rowY[2] - spacing * 1.1;
 
   const from = lines.findIndex((l) => l.includes(index));
-  touch.refused = false;
+  touch.refused = "";
   if (overLine) {
-    const weight = syllables(faceText(index));
-    const fits = line === from || hasRoom(line, weight);
+    const text = faceText(index);
+    const fits = line === from || hasRoom(line, syllables(text));
     if (fits) {
       // Slot in among the cubes already there, by horizontal position.
       const others = lines[line].filter((c) => c !== index);
@@ -865,20 +905,24 @@ function dragTo(x, y) {
       if (changed) {
         lines[from] = lines[from].filter((c) => c !== index);
         lines[line] = next;
+        activeLine = line;
         buzz(4);
         publish();
       }
     } else {
-      touch.refused = true;   // the line is full, or the word is too long for it
+      touch.refused = whyNot(text, line);   // the line is full, or the word is too long for it
     }
   }
+  // Show which line is refusing while the cube is still held over it.
+  guides.forEach((guide, i) => guide.classList.toggle("refusing", Boolean(touch.refused) && i === line));
   layoutTray();
 }
 
 function endDrag() {
   const cube = cubes[touch.cube];
   cube.dragging = false;
-  if (touch.refused) refuse();
+  guides.forEach((guide) => guide.classList.remove("refusing"));
+  if (touch.refused) refuse(touch.refused);
   layoutTray();
   buzz(6);
   publish();
@@ -900,7 +944,7 @@ function roll(index, dx, dy) {
   if (line >= 0 && lineSyllables(line) + change > TARGETS[line]) {
     cube.vel.x += Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) * 3 : 0;
     cube.vel.y -= Math.abs(dx) > Math.abs(dy) ? 0 : Math.sign(dy) * 3;
-    refuse();
+    refuse(`“${cube.faces[front]}” is too long for line ${line + 1}`);
     return;
   }
   cube.frontFace = front;
