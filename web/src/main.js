@@ -138,20 +138,38 @@ scene.add(scrim);
 let activeLine = 0;
 let composing = false;
 
-// Exploded: the lattice drifts apart into a loose cloud that can be wandered
-// through with zoom and pan, and every cube, even the buried ones, is in reach.
+// Exploded: the lattice lifts into a vortex. The cubes ride stacked rings that
+// widen from a tight point at the bottom to a broad mouth at the top, each ring
+// turning at its own speed, fastest at the tip. Every cube is in reach, even the
+// ones the solid block buries, and zoom and pan can travel in among them.
 let exploded = false;
 let clock = 0;
-const SPREAD = new THREE.Vector3(1.9, 2.1, 2.5);
-const EXPLODED_ZOOM = 0.66;
+const EXPLODED_ZOOM = 0.72;
+const RING_SIZES = [3, 5, 7, 9, 11, 13, 15];   // bottom to top; 63 cubes in all
+const RING_GAP = 1.32;                           // vertical distance between rings
+const RINGS = [];
+{
+  let first = 0;
+  RING_SIZES.forEach((size, k) => {
+    // Wide enough that neighbours on a ring never touch.
+    const radius = (size * 1.6) / (2 * Math.PI);
+    RINGS.push({ first, size, radius, y: (k - (RING_SIZES.length - 1) / 2) * RING_GAP, speed: 0.5 / (0.6 + radius) });
+    first += size;
+  });
+}
 
-/** Where a block cube rests: its lattice slot, or its place in the cloud. */
+/** Where a block cube rests: its lattice slot, or its moving place in the vortex. */
 function slotTarget(cube) {
-  const base = slotPosition(cube.slot);
-  if (!exploded) return base;
-  const s = cube.seed;
-  return base.multiply(SPREAD).add(new THREE.Vector3(
-    Math.sin(s * 12.9) * 0.24, Math.sin(s * 78.2) * 0.26, Math.sin(s * 37.7) * 0.3));
+  if (!exploded) return slotPosition(cube.slot);
+  const ring = RINGS.findLast((r) => cube.slot >= r.first) ?? RINGS[0];
+  const k = RINGS.indexOf(ring);
+  // Alternate rings start offset, and the whole funnel sways a little as it turns.
+  const angle = ((cube.slot - ring.first) / ring.size) * Math.PI * 2 + k * 0.9 + clock * ring.speed;
+  const sway = (k / (RINGS.length - 1)) * 0.35;
+  return new THREE.Vector3(
+    Math.cos(angle) * ring.radius + Math.sin(clock * 0.31 + k * 0.5) * sway,
+    ring.y + Math.sin(angle * 2 + k) * 0.1,
+    Math.sin(angle) * ring.radius + Math.cos(clock * 0.27 + k * 0.5) * sway);
 }
 
 function slotPosition(slot) {
@@ -390,10 +408,9 @@ function tick(rawDt) {
   const damping = 2 * Math.sqrt(stiffness) * 0.72;
   for (const cube of cubes) {
     if (exploded && !cube.inTray && !cube.inFocus && cube.delay <= 0) {
-      // Each cube bobs and tilts on its own slow rhythm, like something afloat.
+      // Each cube rides its ring round the vortex, tilting on its own slow rhythm.
       const s = cube.seed, t = clock;
-      cube.targetPos = slotTarget(cube).add(new THREE.Vector3(
-        Math.sin(t * 0.5 + s) * 0.14, Math.sin(t * 0.43 + s * 1.7) * 0.16, Math.sin(t * 0.37 + s * 2.3) * 0.14));
+      cube.targetPos = slotTarget(cube);
       cube.targetRot = mul(cube.homeRot, mul(quat(Math.sin(t * 0.4 + s) * 7, X), quat(Math.sin(t * 0.33 + s * 1.3) * 7, Y)));
     }
     if (cube.delay > 0) {
@@ -505,8 +522,8 @@ function setZoom(value) {
   zoomTarget = Math.min(exploded ? MAX_ZOOM * 1.3 : MAX_ZOOM, Math.max(exploded ? 0.5 : 1, value));
   // The further in, the further the block may slide; at rest it is centred.
   // The exploded cloud is much larger, so it can be travelled end to end.
-  const limitX = exploded ? Math.max(0, zoomTarget * 6.6 - 3.5) : (zoomTarget - 1) * 4.2;
-  const limitY = exploded ? Math.max(0, zoomTarget * 3.6 - 2) : (zoomTarget - 1) * 2.4;
+  const limitX = exploded ? Math.max(0, zoomTarget * 4.6 - 2.6) : (zoomTarget - 1) * 4.2;
+  const limitY = exploded ? Math.max(0, zoomTarget * 4.6 - 2.6) : (zoomTarget - 1) * 2.4;
   panTarget.x = Math.min(limitX, Math.max(-limitX, panTarget.x));
   panTarget.y = Math.min(limitY, Math.max(-limitY, panTarget.y));
   idleTime = 0;
@@ -901,7 +918,7 @@ function shuffle() {
   buzz(12);
 }
 
-/** Burst the lattice into a floating cloud, or draw it back together. */
+/** Lift the lattice into the vortex, or draw it back together. */
 function toggleExplode() {
   if (composing) return;
   cancelFocus();
