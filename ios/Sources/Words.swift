@@ -103,7 +103,11 @@ enum Syllables {
             if isVowel && !previousWasVowel { n += 1 }
             previousWasVowel = isVowel
         }
-        if word.hasSuffix("e") && !word.hasSuffix("le") && n > 1 { n -= 1 }
+        // A final "e" is usually silent, but not after another vowel ("coffee").
+        let beforeLast = word.dropLast().last
+        let silentE = word.hasSuffix("e") && !word.hasSuffix("le")
+            && !(beforeLast.map { vowels.contains($0) } ?? false)
+        if silentE && n > 1 { n -= 1 }
         return max(n, word.contains(where: \.isLetter) ? 1 : 0)
     }
 }

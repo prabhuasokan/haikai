@@ -88,6 +88,8 @@ export function syllables(text) {
     if (isVowel && !previousWasVowel) count++;
     previousWasVowel = isVowel;
   }
-  if (key.endsWith("e") && !key.endsWith("le") && count > 1) count--;
+  // A final "e" is usually silent, but not after another vowel ("coffee").
+  const silentE = key.endsWith("e") && !key.endsWith("le") && !"aeiouy".includes(key.at(-2));
+  if (silentE && count > 1) count--;
   return Math.max(count, /[a-z]/.test(key) ? 1 : 0);
 }
