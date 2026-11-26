@@ -72,6 +72,40 @@ header p {
   color: rgb(var(--ivory) / 0.4);
 }
 
+/* Top right: burst the block into a floating cloud, or gather it again. */
+#explode {
+  position: absolute;
+  top: max(calc(env(safe-area-inset-top) + 10px), 3.6dvh);
+  right: 16px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(var(--ivory) / 0.22);
+  border-radius: 50%;
+  background: rgb(var(--ivory) / 0.06);
+  color: rgb(var(--ivory) / 0.85);
+  cursor: pointer;
+  transition: background 0.25s, transform 0.12s, opacity 0.2s;
+}
+#explode:active:not(:disabled) { transform: scale(0.94); }
+#explode:disabled { opacity: 0.4; }
+#explode.on { background: rgb(var(--ivory) / 0.16); }
+#explode svg {
+  grid-area: 1 / 1;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity 0.25s, transform 0.3s;
+}
+#explode .gather { opacity: 0; transform: scale(0.6); }
+#explode.on .burst { opacity: 0; transform: scale(1.5); }
+#explode.on .gather { opacity: 1; transform: scale(1); }
+
 #hint {
   position: absolute;
   left: 0;

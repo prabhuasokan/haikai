@@ -138,6 +138,22 @@ scene.add(scrim);
 let activeLine = 0;
 let composing = false;
 
+// Exploded: the lattice drifts apart into a loose cloud that can be wandered
+// through with zoom and pan, and every cube, even the buried ones, is in reach.
+let exploded = false;
+let clock = 0;
+const SPREAD = new THREE.Vector3(1.9, 2.1, 2.5);
+const EXPLODED_ZOOM = 0.66;
+
+/** Where a block cube rests: its lattice slot, or its place in the cloud. */
+function slotTarget(cube) {
+  const base = slotPosition(cube.slot);
+  if (!exploded) return base;
+  const s = cube.seed;
+  return base.multiply(SPREAD).add(new THREE.Vector3(
+    Math.sin(s * 12.9) * 0.24, Math.sin(s * 78.2) * 0.26, Math.sin(s * 37.7) * 0.3));
+}
+
 function slotPosition(slot) {
   const x = slot % COLUMNS, y = Math.floor(slot / COLUMNS) % ROWS, z = Math.floor(slot / (COLUMNS * ROWS));
   return new THREE.Vector3(
@@ -174,6 +190,7 @@ function buildCubes() {
       pos: scatter, vel: new THREE.Vector3(), rot: mul(randomHomeRotation(), quat(40, new THREE.Vector3(1, 1, 0).normalize())),
       scale: 0.01, targetPos: home, targetRot: homeRot.clone(), targetScale: 1,
       delay: 0.25 + (slot % COLUMNS) * 0.045 + Math.random() * 0.25,
+      seed: Math.random() * 1000,
     });
   });
 }
@@ -231,6 +248,7 @@ const hint = document.getElementById("hint");
 const clearButton = document.getElementById("clear");
 const shuffleButton = document.getElementById("shuffle");
 const composeButton = document.getElementById("compose");
+const explodeButton = document.getElementById("explode");
 const unfoldArea = document.getElementById("unfold");
 const unfoldButton = document.getElementById("unfold-button");
 const readingText = document.getElementById("reading");
@@ -273,6 +291,7 @@ function publish() {
   focusHint.classList.toggle("hidden", focus.cube < 0);
   clearButton.disabled = !any || composing;
   shuffleButton.disabled = composing;
+  explodeButton.disabled = composing;
   composeButton.disabled = composing;
   composeButton.classList.toggle("busy", composing);
   composeButton.querySelector("span").textContent = composing ? "Composing" : "Compose";
@@ -366,9 +385,17 @@ function tick(rawDt) {
   scrim.material.opacity += (dim - scrim.material.opacity) * (1 - Math.exp(-dt * 10));
   scrim.visible = scrim.material.opacity > 0.01;
 
+  clock += dt;
   const stiffness = 110;
   const damping = 2 * Math.sqrt(stiffness) * 0.72;
   for (const cube of cubes) {
+    if (exploded && !cube.inTray && !cube.inFocus && cube.delay <= 0) {
+      // Each cube bobs and tilts on its own slow rhythm, like something afloat.
+      const s = cube.seed, t = clock;
+      cube.targetPos = slotTarget(cube).add(new THREE.Vector3(
+        Math.sin(t * 0.5 + s) * 0.14, Math.sin(t * 0.43 + s * 1.7) * 0.16, Math.sin(t * 0.37 + s * 2.3) * 0.14));
+      cube.targetRot = mul(cube.homeRot, mul(quat(Math.sin(t * 0.4 + s) * 7, X), quat(Math.sin(t * 0.33 + s * 1.3) * 7, Y)));
+    }
     if (cube.delay > 0) {
       cube.delay -= dt;
       cube.pos.addScaledVector(cube.vel, dt);
@@ -475,9 +502,11 @@ function beginPinch() {
 }
 
 function setZoom(value) {
-  zoomTarget = Math.min(MAX_ZOOM, Math.max(1, value));
+  zoomTarget = Math.min(exploded ? MAX_ZOOM * 1.3 : MAX_ZOOM, Math.max(exploded ? 0.5 : 1, value));
   // The further in, the further the block may slide; at rest it is centred.
-  const limitX = (zoomTarget - 1) * 4.2, limitY = (zoomTarget - 1) * 2.4;
+  // The exploded cloud is much larger, so it can be travelled end to end.
+  const limitX = exploded ? Math.max(0, zoomTarget * 6.6 - 3.5) : (zoomTarget - 1) * 4.2;
+  const limitY = exploded ? Math.max(0, zoomTarget * 3.6 - 2) : (zoomTarget - 1) * 2.4;
   panTarget.x = Math.min(limitX, Math.max(-limitX, panTarget.x));
   panTarget.y = Math.min(limitY, Math.max(-limitY, panTarget.y));
   idleTime = 0;
@@ -565,7 +594,7 @@ function endTouch(event) {
     // Stay in the pinch until every finger is up, so lifting one does not pick a cube.
     if (pointers.size === 0) {
       touch.kind = "none";
-      if (zoomTarget < 1.06) setZoom(1);
+      if (!exploded && zoomTarget < 1.06) setZoom(1);
     }
     return;
   }
@@ -737,7 +766,7 @@ function returnToBlock(index, delay = 0) {
   cube.scale /= zoom;
   blockRoot.add(cube.group);
   Object.assign(cube, {
-    inTray: false, inFocus: false, delay, targetPos: slotPosition(cube.slot), targetRot: cube.homeRot.clone(), targetScale: 1,
+    inTray: false, inFocus: false, delay, targetPos: slotTarget(cube), targetRot: cube.homeRot.clone(), targetScale: 1,
   });
   lines.forEach((line, i) => { lines[i] = line.filter((c) => c !== index); });
   layoutTray();
@@ -863,13 +892,40 @@ function shuffle() {
     cube.delay = 0.16 + Math.random() * 0.32;
     cube.slot = newSlots[n];
     cube.homeRot = randomHomeRotation();
-    cube.targetPos = slotPosition(cube.slot);
+    cube.targetPos = slotTarget(cube);
     cube.targetRot = cube.homeRot.clone();
   });
   spin.x += Math.random() < 0.5 ? 3.2 : -3.2;
   spin.y += Math.random() - 0.5;
   idleTime = 0;
   buzz(12);
+}
+
+/** Burst the lattice into a floating cloud, or draw it back together. */
+function toggleExplode() {
+  if (composing) return;
+  cancelFocus();
+  exploded = !exploded;
+  for (const cube of cubes) {
+    if (cube.inTray) continue;
+    cube.targetPos = slotTarget(cube);
+    cube.targetRot = cube.homeRot.clone();
+    if (exploded) {
+      // Everything leaves the centre at once, the outer cubes fastest.
+      cube.vel.addScaledVector(cube.pos.clone().normalize(), 4 + Math.random() * 5);
+      cube.delay = Math.random() * 0.08;
+    } else {
+      cube.delay = Math.random() * 0.25;
+    }
+  }
+  panTarget.set(0, 0, 0);
+  setZoom(exploded ? EXPLODED_ZOOM : 1);
+  spin.x += exploded ? 1.2 : -1.2;
+  idleTime = 0;
+  buzz(exploded ? [10, 30, 16] : 12);
+  explodeButton.classList.toggle("on", exploded);
+  explodeButton.setAttribute("aria-label", exploded ? "Reassemble the block" : "Explode the block");
+  explodeButton.setAttribute("aria-pressed", String(exploded));
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -964,6 +1020,7 @@ guides.forEach((guide, i) => guide.addEventListener("click", () => { activeLine 
 clearButton.addEventListener("click", clearTray);
 shuffleButton.addEventListener("click", shuffle);
 composeButton.addEventListener("click", compose);
+explodeButton.addEventListener("click", toggleExplode);
 unfoldButton.addEventListener("click", unfold);
 
 // The cube faces are drawn to canvases, so the face font must be ready first.
@@ -985,7 +1042,7 @@ requestAnimationFrame(frame);
 
 // For tests and debugging from the console.
 window.haikai = {
-  cubes, lines, view, tick, pick, shuffle, compose, clearTray, unfold, setZoom, focusCube, focus,
+  cubes, lines, view, tick, pick, shuffle, compose, clearTray, unfold, setZoom, focusCube, focus, toggleExplode, exploded: () => exploded,
   zoom: () => zoom,
   reading: () => reading, composer: () => lastComposer,
   render: () => renderer.render(scene, camera),
