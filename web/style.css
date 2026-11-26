@@ -9,7 +9,14 @@
 
 :root {
   --ivory: 245 235 204;
-  --serif: ui-serif, "New York", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --gold: 231 200 138;
+  --gold-light: #fbeccb;
+  --gold-deep: #b98a46;
+  --ink: #2a0d0b;
+  /* The gold of the wordmark: pale at the top, deepening, with a lit lower edge. */
+  --gilt: linear-gradient(180deg, #fbeccb 0%, #ecd09a 38%, #c79b56 68%, #f1dba9 100%);
+  --serif: "Cormorant Garamond", "Cormorant", ui-serif, "New York", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --mincho: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Songti SC", serif;
 }
 
 * { box-sizing: border-box; }
@@ -17,7 +24,7 @@
 html, body {
   margin: 0;
   min-height: 100%;
-  background: #100305;
+  background: #120505;
   overflow-x: hidden;
   overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
@@ -28,7 +35,10 @@ html, body {
   position: relative;
   height: calc(100dvh + var(--extra, 0px));
   overflow: hidden;
-  background: linear-gradient(#32080c 0%, #230609 38%, #170407 70%, #100305 100%);
+  /* Warm light behind the wordmark, falling off into deep burgundy-brown. */
+  background:
+    radial-gradient(ellipse 95% 38% at 50% 9%, rgb(150 70 34 / 0.5), transparent 72%),
+    linear-gradient(#2d0e0c 0%, #210a09 40%, #170706 72%, #120505 100%);
   color: rgb(var(--ivory));
   font-family: var(--serif);
   -webkit-user-select: none;
@@ -49,7 +59,7 @@ html, body {
 
 header {
   position: absolute;
-  top: max(calc(env(safe-area-inset-top) + 14px), 4.2dvh);
+  top: max(calc(env(safe-area-inset-top) + 8px), 2.6dvh);
   left: 0;
   right: 0;
   text-align: center;
@@ -57,20 +67,39 @@ header {
 }
 header h1 {
   margin: 0;
-  font-size: 19px;
-  font-weight: 400;
+  font-size: 40px;
+  line-height: 1;
+  font-weight: 500;
   font-style: italic;
-  letter-spacing: 2px;
-  color: rgb(var(--ivory) / 0.75);
+  letter-spacing: 5px;
+  text-indent: 5px;
+  background: var(--gilt);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 6px rgb(0 0 0 / 0.35));
 }
 header p {
-  margin: 3px 0 0;
-  font-size: 12px;
-  font-weight: 300;
-  letter-spacing: 4px;
-  text-indent: 4px;
-  color: rgb(var(--ivory) / 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 7px 0 0;
+  font-family: var(--mincho);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 7px;
+  text-indent: 7px;
+  color: rgb(var(--gold) / 0.9);
 }
+/* A fine gold rule either side of the characters, fading outward. */
+header p::before, header p::after {
+  content: "";
+  width: 46px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(var(--gold) / 0.75));
+}
+header p::after { transform: scaleX(-1); }
 
 /* Top right: burst the block into a floating cloud, or gather it again. */
 #explode {
@@ -81,16 +110,16 @@ header p {
   height: 42px;
   display: grid;
   place-items: center;
-  border: 1px solid rgb(var(--ivory) / 0.22);
+  border: 1px solid rgb(var(--gold) / 0.35);
   border-radius: 50%;
-  background: rgb(var(--ivory) / 0.06);
-  color: rgb(var(--ivory) / 0.85);
+  background: rgb(var(--gold) / 0.07);
+  color: rgb(var(--gold) / 0.95);
   cursor: pointer;
   transition: background 0.25s, transform 0.12s, opacity 0.2s;
 }
 #explode:active:not(:disabled) { transform: scale(0.94); }
 #explode:disabled { opacity: 0.4; }
-#explode.on { background: rgb(var(--ivory) / 0.16); }
+#explode.on { background: rgb(var(--gold) / 0.2); }
 #explode svg {
   grid-area: 1 / 1;
   width: 20px;
@@ -113,9 +142,10 @@ header p {
   margin: 0;
   transform: translateY(-50%);
   text-align: center;
-  font-size: 15px;
+  font-size: 18px;
   font-style: italic;
-  color: rgb(var(--ivory) / 0.5);
+  letter-spacing: 0.4px;
+  color: rgb(var(--gold) / 0.62);
   pointer-events: none;
   transition: opacity 0.3s;
 }
@@ -128,9 +158,10 @@ header p {
   right: 0;
   margin: 0;
   text-align: center;
-  font-size: 14px;
+  font-size: 17px;
   font-style: italic;
-  color: rgb(var(--ivory) / 0.7);
+  letter-spacing: 0.4px;
+  color: rgb(var(--gold) / 0.85);
   pointer-events: none;
   transition: opacity 0.3s;
 }
@@ -157,19 +188,19 @@ header p {
   flex: 1;
   height: 1px;
   margin-bottom: 7px;
-  background: rgb(var(--ivory) / 0.14);
+  background: rgb(var(--gold) / 0.2);
   transition: background 0.25s;
 }
 .guide .count {
   min-width: 24px;
   text-align: right;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: rgb(var(--ivory) / 0.35);
+  color: rgb(var(--gold) / 0.45);
   transition: color 0.25s;
 }
-.guide.active i { background: rgb(var(--ivory) / 0.55); }
+.guide.active i { background: linear-gradient(90deg, transparent, rgb(var(--gold) / 0.8) 18%, rgb(var(--gold) / 0.8) 82%, transparent); }
 
 /* A cube that does not fit: the counts flash warm for a moment. */
 #stage.refuse .guide .count { animation: refuse 0.6s ease-out; }
@@ -177,7 +208,7 @@ header p {
   0%, 40% { color: #f0a070; transform: scale(1.18); }
   100% { transform: scale(1); }
 }
-.guide.active .count { color: rgb(var(--ivory) / 0.9); }
+.guide.active .count { color: rgb(var(--gold)); }
 
 /* Under the third line: first the unfold button, then the reading. */
 #unfold {
@@ -195,11 +226,11 @@ header p {
   height: 34px;
   margin-top: 6px;
   padding: 0 16px;
-  border: 1px solid rgb(var(--ivory) / 0.3);
+  border: 1px solid rgb(var(--gold) / 0.45);
   border-radius: 17px;
   background: none;
-  color: rgb(var(--ivory) / 0.85);
-  font: italic 14px var(--serif);
+  color: rgb(var(--gold));
+  font: italic 500 17px var(--serif);
   letter-spacing: 1px;
   cursor: pointer;
   pointer-events: auto;
@@ -214,10 +245,11 @@ header p {
   pointer-events: auto;
   touch-action: pan-y;
   text-align: center;
-  font-size: 14.5px;
+  font-size: 18px;
   font-style: italic;
-  line-height: 1.4;
-  color: rgb(var(--ivory) / 0.88);
+  font-weight: 500;
+  line-height: 1.32;
+  color: rgb(var(--ivory) / 0.92);
 }
 #reading span { opacity: 0; animation: appear 0.5s ease-out forwards; }
 
@@ -242,9 +274,11 @@ nav button {
   flex: 1;
   border: 0;
   border-radius: 25px;
-  background: rgb(var(--ivory) / 0.12);
-  color: rgb(var(--ivory) / 0.92);
-  font: 600 16px var(--serif);
+  border: 1px solid rgb(var(--gold) / 0.3);
+  background: rgb(var(--gold) / 0.09);
+  color: rgb(var(--gold));
+  font: 600 19px var(--serif);
+  letter-spacing: 0.5px;
   cursor: pointer;
   transition: opacity 0.2s, transform 0.12s, background 0.2s;
 }
@@ -259,10 +293,10 @@ nav svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-#clear { flex: 0 0 50px; background: rgb(var(--ivory) / 0.08); }
-#clear:disabled { color: rgb(var(--ivory) / 0.3); }
+#clear { flex: 0 0 50px; }
+#clear:disabled { color: rgb(var(--gold) / 0.3); border-color: rgb(var(--gold) / 0.14); }
 #shuffle:disabled { opacity: 0.6; }
-#compose { background: rgb(var(--ivory)); color: #33090c; }
+#compose { border: 0; background: var(--gilt); color: var(--ink); box-shadow: 0 2px 14px rgb(190 140 70 / 0.25); }
 #compose svg { fill: currentColor; stroke: none; }
 #compose.busy { opacity: 0.7; }
 #compose.busy svg { animation: pulse 1s ease-in-out infinite; }
