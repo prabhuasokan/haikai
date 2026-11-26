@@ -16,17 +16,17 @@
 
 html, body {
   margin: 0;
-  height: 100%;
-  background: #1a0508;
-  overflow: hidden;
+  min-height: 100%;
+  background: #100305;
+  overflow-x: hidden;
   overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
 }
 
+/* One screen tall, plus room below for a long reading (set from script). */
 #stage {
-  position: fixed;
-  inset: 0;
-  height: 100dvh;
+  position: relative;
+  height: calc(100dvh + var(--extra, 0px));
   overflow: hidden;
   background: linear-gradient(#32080c 0%, #230609 38%, #170407 70%, #100305 100%);
   color: rgb(var(--ivory));
@@ -39,9 +39,10 @@ html, body {
 
 #scene {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
   width: 100%;
-  height: 100%;
+  height: 100dvh;
   touch-action: none;
   outline: none;
 }
@@ -111,6 +112,8 @@ header p {
   transition: background 0.25s;
 }
 .guide .count {
+  min-width: 24px;
+  text-align: right;
   font-size: 12px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -158,6 +161,9 @@ header p {
 #unfold-button.busy svg { animation: pulse 1s ease-in-out infinite; }
 #reading {
   margin: 0;
+  /* Dragging on the reading scrolls the page; the canvas itself does not scroll. */
+  pointer-events: auto;
+  touch-action: pan-y;
   text-align: center;
   font-size: 14.5px;
   font-style: italic;

@@ -10,6 +10,8 @@ import { nextFromLibrary } from "./library.js";
 const COLUMNS = 7, ROWS = 3, LAYERS = 2;
 const PITCH = 1.03;
 const FOV = 30;
+/** Width kept free at the right of each line for its syllable count. */
+const COUNT_GUTTER_PX = 52;
 const IVORY = "#f4e9c6", INK = "#333030", RED = "#b01f2b";
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
@@ -162,7 +164,8 @@ function buildCubes() {
 // -------------------------------------------------------------------- layout
 
 function layout() {
-  const width = stage.clientWidth, height = stage.clientHeight;
+  // The canvas is one screen tall; the stage can grow below it for a long reading.
+  const width = canvas.clientWidth, height = canvas.clientHeight;
   if (width < 10 || height < 10) return;
   renderer.setSize(width, height, false);
   const aspect = width / height;
@@ -178,7 +181,7 @@ function layout() {
   camera.updateProjectionMatrix();
 
   blockCenter = new THREE.Vector3(0, view.halfH * 0.46, 0);
-  rowY = [-0.16, -0.33, -0.5].map((f) => f * view.halfH);
+  rowY = [-0.15, -0.33, -0.51].map((f) => f * view.halfH);
   layoutTray();
   layoutGuides();
 }
@@ -187,10 +190,17 @@ function layoutTray() {
   lines.forEach((line, lineIndex) => {
     const n = line.length;
     if (!n) return;
-    const scale = Math.min(1.32, (view.playHalfW * 2 * 0.9) / (n * 1.07));
+    // Rows are centred, but must stay clear of the syllable count at the right
+    // end of each guide: a long row shrinks a little and slides left to fit.
+    const unitsPerPixel = (2 * view.halfW) / view.width;
+    const right = view.playHalfW - COUNT_GUTTER_PX * unitsPerPixel;
+    const left = -(view.playHalfW - 10 * unitsPerPixel);
+    const scale = Math.min(1.32, (right - left) / (n * 1.07));
+    const rowWidth = n * scale * 1.07;
+    const centre = Math.min(0, right - rowWidth / 2);
     line.forEach((cubeIndex, i) => {
       const cube = cubes[cubeIndex];
-      cube.targetPos = new THREE.Vector3((i - (n - 1) / 2) * scale * 1.07, rowY[lineIndex], 0);
+      cube.targetPos = new THREE.Vector3(centre + (i - (n - 1) / 2) * scale * 1.07, rowY[lineIndex], 0);
       cube.targetScale = scale;
     });
   });
@@ -223,7 +233,7 @@ function layoutGuides() {
   // Unfold sits just under the third line's guide.
   const third = (0.5 - rowY[2] / (2 * view.halfH)) * view.height;
   unfoldArea.style.top = `${third + view.height * (0.008 + 0.0425) + 8}px`;
-  unfoldArea.style.width = `${playWidth - 44}px`;
+  unfoldArea.style.width = `${Math.min(view.width - 44, 520)}px`;
   const first = (0.5 - rowY[0] / (2 * view.halfH)) * view.height;
   hint.style.top = `${first - view.height * 0.022}px`;
 }
@@ -258,6 +268,27 @@ function publish() {
   unfoldButton.classList.toggle("busy", unfolding);
   unfoldButton.querySelector("span").textContent = unfolding ? "unfolding" : "unfold";
   readingText.hidden = !reading;
+  fitReading();
+}
+
+let extraHeight = 0;
+
+/**
+ * A long reading does not fit between the third line and the buttons, so the
+ * page grows by what it needs and scrolls down to show it. Clearing the
+ * reading shrinks the page back and returns to the top.
+ */
+function fitReading() {
+  const nav = document.querySelector("nav");
+  const gapBelowNav = stage.clientHeight - (nav.offsetTop + nav.offsetHeight);
+  const needed = reading
+    ? unfoldArea.offsetTop + readingText.offsetHeight + 22 + nav.offsetHeight + gapBelowNav
+    : 0;
+  const extra = Math.max(0, Math.ceil(needed - view.height));
+  if (extra === extraHeight) return;
+  extraHeight = extra;
+  stage.style.setProperty("--extra", `${extra}px`);
+  requestAnimationFrame(() => window.scrollTo({ top: extra, behavior: "smooth" }));
 }
 
 const buzz = (ms) => navigator.vibrate?.(ms);
@@ -765,7 +796,7 @@ try { await document.fonts.load('bold 40px HaikaiCondensed'); } catch { /* fall 
 buildCubes();
 layout();
 publish();
-new ResizeObserver(layout).observe(stage);
+new ResizeObserver(layout).observe(canvas);
 
 let last = performance.now();
 function frame(now) {
