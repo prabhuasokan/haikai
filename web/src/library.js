@@ -6,17 +6,17 @@
 // writes. `node scripts/check-library.mjs` verifies every entry against the
 // word list.
 import { LIBRARY } from "./library-data.js";
-import { FACES_PER_CUBE, RAW, syllables } from "./words.js";
+import { FACES_PER_CUBE, RAW, isAddedFace, syllables } from "./words.js";
 
 export const TARGETS = [5, 7, 5];
 
 export { LIBRARY };
 
-/** Every cube face that carries each word. */
+/** Every cube face that carries each word: the set's own faces only. */
 const FACES_BY_WORD = new Map();
 RAW.forEach((text, index) => {
   const word = text.toLowerCase();
-  if (!word) return;
+  if (!word || isAddedFace(index)) return;
   if (!FACES_BY_WORD.has(word)) FACES_BY_WORD.set(word, []);
   FACES_BY_WORD.get(word).push({ cube: Math.floor(index / FACES_PER_CUBE), face: index % FACES_PER_CUBE });
 });

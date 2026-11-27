@@ -1,6 +1,6 @@
 // Rule-based haiku composer for the browser: picks words by rough grammatical
 // role so that three lines land on 5, 7 and 5 syllables, one face per cube.
-import { isPrompt, syllables } from "./words.js";
+import { FACES_PER_CUBE, isAddedFace, isPrompt, syllables } from "./words.js";
 
 export const TARGETS = [5, 7, 5];
 
@@ -89,6 +89,7 @@ export function compose(inventory) {
   const all = [];
   inventory.forEach((faces, cube) => {
     faces.forEach((text, face) => {
+      if (isAddedFace(cube * FACES_PER_CUBE + face)) return;   // only the set's own words
       const isWord = /^[A-Za-z]+$/.test(text);
       const isFragment = (text.length === 1 && !["a", "i"].includes(text.toLowerCase())) || ["ly", "s"].includes(text);
       if (!isWord || isPrompt(text) || isFragment) return;

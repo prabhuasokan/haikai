@@ -38,7 +38,7 @@ enum HaikuComposer {
     private static func candidates(from inventory: [[String]]) -> [Candidate] {
         var result: [Candidate] = []
         for (cube, faces) in inventory.enumerated() {
-            for (face, text) in faces.enumerated() {
+            for (face, text) in faces.enumerated() where !WordSet.isAdded(cube: cube, face: face) {
                 let isWord = !text.isEmpty && text.allSatisfy(\.isLetter)
                 let isPrompt = text.count > 1 && text == text.uppercased()
                 let isFragment = text.count == 1 && !["a", "i"].contains(text.lowercased())

@@ -2,7 +2,7 @@
 // and reads a finished haiku back to its maker. The handlers in api/ call these.
 import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { FACES_PER_CUBE, RAW, isPrompt, syllables } from "../src/words.js";
+import { FACES_PER_CUBE, RAW, isAddedFace, isPrompt, syllables } from "../src/words.js";
 
 const MODEL = "claude-opus-5-5";
 const TARGETS = [5, 7, 5];
@@ -19,14 +19,15 @@ const CONNECTORS = new Set([
   "and", "is", "was", "when", "where", "from", "still", "again", "always", "almost", "tonight",
 ]);
 
-/** Every face a haiku can use: plain single words. */
+/** Every face a haiku can use: the set's own plain single words, never our added ones. */
 const CANDIDATES = RAW.map((text, index) => ({
   text,
   word: text.toLowerCase(),
   cube: Math.floor(index / FACES_PER_CUBE),
   face: index % FACES_PER_CUBE,
   syllables: syllables(text),
-})).filter(({ text, word }) => {
+})).filter(({ text, word }, index) => {
+  if (isAddedFace(index)) return false;
   if (!/^[A-Za-z]+$/.test(text) || isPrompt(text)) return false;
   if (ODD_FACES.has(word)) return false;   // the novelty cube is for hand-picking only
   return text.length > 1 || ["a", "i"].includes(word);

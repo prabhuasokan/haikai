@@ -85,6 +85,15 @@ enum WordSet {
         "sibling", "lover", "parent", "friend", "song", "slow",
     ]
 
+    /// The two red prompt cubes, which carry six words of their own.
+    static let promptCubes: Set<Int> = [17, 20]
+
+    /// Whether a face carries one of our added words. The sixth face of every word
+    /// cube was blank in the physical set; Compose never uses those words.
+    static func isAdded(cube: Int, face: Int) -> Bool {
+        face == facesPerCube - 1 && !promptCubes.contains(cube)
+    }
+
     /// Faces for `count` cubes; short lists are padded with blanks.
     static func cubes(count: Int) -> [[Face]] {
         (0..<count).map { c in

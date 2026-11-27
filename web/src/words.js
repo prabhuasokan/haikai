@@ -73,6 +73,15 @@ export const RAW = [
   "sibling", "lover", "parent", "friend", "song", "slow",
 ];
 
+// The sixth face of every word cube was blank in the physical set and carries a
+// word we added. Those words can be hand-picked, but Compose never uses them:
+// every composed haiku is made only from the set's own words.
+const PROMPT_CUBES = new Set([17, 20]);   // the two red cubes, with six words of their own
+/** Whether the face at RAW[index] carries one of our added words. */
+export function isAddedFace(index) {
+  return index % FACES_PER_CUBE === 5 && !PROMPT_CUBES.has(Math.floor(index / FACES_PER_CUBE));
+}
+
 /** Prompt faces ("OUR DATE") are printed in red capitals. */
 export function isPrompt(text) {
   return text.length > 1 && text === text.toUpperCase() && /[A-Z]/.test(text);
