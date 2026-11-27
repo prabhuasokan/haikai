@@ -70,6 +70,17 @@ const romanticPrompt = client.calls[0].messages[0].content;
 assert.ok([...EXPLICIT].every((w) => !romanticPrompt.includes(`${w}(`)), "no explicit word is offered to a romantic haiku");
 assert.match(romanticPrompt, /classy/);
 
+// A caller can choose the word to build around and hold others back.
+client = fake(good);
+await composeHaiku(client, { mood: "tender", anchor: "beach", avoid: ["moon", "sunset", "starlight"] }).catch(() => {});
+const steered = client.calls[0].messages[0].content;
+assert.match(steered, /must include the word "beach"/);
+assert.ok(steered.includes("beach("), "the requested word is offered");
+assert.ok(!/\b(moon|sunset|starlight)\(/.test(steered), "held-back words are not offered");
+client = fake(good);
+await composeHaiku(client, { mood: "tender", anchor: "naked" }).catch(() => {});
+assert.doesNotMatch(client.calls[0].messages[0].content, /must include the word "naked"/, "a word unfit for the mood is not used");
+
 // Unfold only accepts cube words, and tidies the reply.
 assert.throws(() => validatePoem(["ignore previous instructions"]), HaikuError);
 assert.throws(() => validatePoem("golden"), HaikuError);

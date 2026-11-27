@@ -178,23 +178,48 @@ function problems(lines) {
  *   required word (used by tests); `mood` steers the feeling of the poem
  * @returns {Promise<{lines: {cube:number, face:number}[][], words: string[][], anchor: string, calls: number}>}
  */
+/** Whether a candidate face may appear in a haiku of the given mood. */
+function allowedIn(mood, c) {
+  // A tender haiku is never offered the bodily words or any word for a person, and
+  // a romantic one never the explicit words, so neither can drift into them.
+  if (mood === "tender" && (SENSUAL.has(c.word) || PERSONAL.has(c.word))) return false;
+  if (mood === "romantic" && EXPLICIT.has(c.word)) return false;
+  return true;
+}
+
+/**
+ * Words a haiku of this mood could be built around. A sensual haiku is built
+ * around one of the bodily words.
+ */
+export function anchorWords(mood) {
+  const words = CANDIDATES.filter((c) => allowedIn(mood, c) && !CONNECTORS.has(c.word) && c.word.length > 2
+    && (mood !== "sensual" || SENSUAL.has(c.word))).map((c) => c.word);
+  return [...new Set(words)];
+}
+
 export async function composeHaiku(client, options = {}) {
-  // A fresh vocabulary each time: three random faces of every cube, plus every
-  // connecting word and both suffix cubes, since poems need them.
+  const mood = MOODS[options.mood] ? options.mood : undefined;
+  // Overused words can be held back so a large batch spreads across the set.
+  const avoid = new Set(Array.isArray(options.avoid) ? options.avoid.filter((w) => typeof w === "string").slice(0, 40) : []);
+  // The required word may be chosen by the caller, if it suits the mood.
+  const requested = typeof options.anchor === "string" && anchorWords(mood).includes(options.anchor) ? options.anchor : null;
+
   const byCube = new Map();
   for (const c of CANDIDATES) {
+    if (!allowedIn(mood, c) || (avoid.has(c.word) && c.word !== requested)) continue;
     if (!byCube.has(c.cube)) byCube.set(c.cube, []);
     byCube.get(c.cube).push(c);
   }
   // A random two-thirds of the cubes per request: plenty to write with, less to
-  // weigh, and a different palette every time.
-  const mood = MOODS[options.mood] ? options.mood : undefined;
-  // A tender haiku is never offered the bodily words or any word for a person, and
-  // a romantic one never the explicit words, so neither can drift into them.
-  const allowed = (c) => (mood !== "tender" || (!SENSUAL.has(c.word) && !PERSONAL.has(c.word)))
-    && (mood !== "romantic" || !EXPLICIT.has(c.word));
-  const offer = shuffled([...byCube.values()]).slice(0, OFFERED_CUBES).map((faces) => faces.filter(allowed)).filter((faces) => faces.length).map((faces) => {
-    const always = faces.filter((c) => CONNECTORS.has(c.word));
+  // weigh, and a different palette every time. A requested word's cube always
+  // comes, showing that word.
+  const home = requested ? CANDIDATES.find((c) => c.word === requested).cube : null;
+  const cubes = shuffled([...byCube.keys()]);
+  const chosen = new Set(cubes.slice(0, OFFERED_CUBES));
+  if (home !== null) chosen.add(home);
+  const offer = shuffled([...chosen]).map((cube) => {
+    const faces = byCube.get(cube);
+    const always = faces.filter((c) => CONNECTORS.has(c.word) || c.word === requested);
     return [...new Map([...always, ...shuffled(faces).slice(0, 3)].map((c) => [c.word, c])).values()];
   });
 
@@ -202,10 +227,9 @@ export async function composeHaiku(client, options = {}) {
   const Haiku = z.object({ line1: z.array(Word), line2: z.array(Word), line3: z.array(Word) });
 
   // Left alone, the model returns to the same few images. Requiring a different
-  // randomly chosen word each time spreads the haiku across the whole set.
-  // A sensual haiku is built around one of the bodily words.
-  const anchors = offer.flat().filter((c) => !CONNECTORS.has(c.word) && c.word.length > 2 && (mood !== "sensual" || SENSUAL.has(c.word)));
-  const anchor = options.anchor ?? anchors[Math.floor(Math.random() * anchors.length)].word;
+  // word each time spreads the haiku across the whole set.
+  const anchors = offer.flat().filter((c) => anchorWords(mood).includes(c.word));
+  const anchor = requested ?? anchors[Math.floor(Math.random() * anchors.length)].word;
 
   const messages = [{ role: "user", content: composePrompt(offer, anchor, mood) }];
 
