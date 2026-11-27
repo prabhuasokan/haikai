@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { cubeFaces, isPrompt, syllables } from "./words.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { FACES_PER_CUBE, cubeFaces, isPrompt, syllables } from "./words.js";
 import { compose as composeHaiku, TARGETS } from "./composer.js";
 import { nextFromLibrary } from "./library.js";
 import * as sound from "./sound.js";
@@ -70,38 +71,75 @@ scene.add(fill);
 
 // ------------------------------------------------------------- cube textures
 
-function faceTexture(text) {
-  const side = 192;
-  const c = document.createElement("canvas");
-  c.width = c.height = side;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = IVORY;
-  ctx.fillRect(0, 0, side, side);
+// Every face's word is drawn into one shared texture, an atlas of tiles, so the
+// whole block needs one label material and one texture rather than hundreds.
+// That keeps a phone's GPU work low: two draws per cube instead of seven.
+const TILE = 192;
+const ATLAS_COLUMNS = 21;
 
-  if (text) {
-    const prompt = isPrompt(text);
-    // Prompts stack one word per line, like the printed cubes.
-    const lines = prompt ? text.split(" ") : [text];
-    const family = 'HaikaiCondensed, "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
-    let size = side * (prompt ? 0.21 : 0.25);
-    const fits = () => {
-      ctx.font = `bold ${size}px ${family}`;
-      const widest = Math.max(...lines.map((l) => ctx.measureText(l).width));
-      return widest <= side * 0.84 && lines.length * size * 0.95 <= side * 0.8;
-    };
-    while (size > 10 && !fits()) size -= 2;
-    ctx.fillStyle = prompt ? RED : INK;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    const lineHeight = size * 0.95;
-    lines.forEach((line, i) => {
-      ctx.fillText(line, side / 2, side / 2 + (i - (lines.length - 1) / 2) * lineHeight + size * 0.04);
-    });
-  }
-  const texture = new THREE.CanvasTexture(c);
+/** Draw one face's word into a square tile of the atlas. */
+function drawFace(ctx, text, x0, y0) {
+  const side = TILE;
+  ctx.fillStyle = IVORY;
+  ctx.fillRect(x0, y0, side, side);
+  if (!text) return;
+  const prompt = isPrompt(text);
+  // Prompts stack one word per line, like the printed cubes.
+  const lines = prompt ? text.split(" ") : [text];
+  const family = 'HaikaiCondensed, "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
+  let size = side * (prompt ? 0.21 : 0.25);
+  const fits = () => {
+    ctx.font = `bold ${size}px ${family}`;
+    const widest = Math.max(...lines.map((l) => ctx.measureText(l).width));
+    return widest <= side * 0.84 && lines.length * size * 0.95 <= side * 0.8;
+  };
+  while (size > 10 && !fits()) size -= 2;
+  ctx.fillStyle = prompt ? RED : INK;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const lineHeight = size * 0.95;
+  lines.forEach((line, i) => {
+    ctx.fillText(line, x0 + side / 2, y0 + side / 2 + (i - (lines.length - 1) / 2) * lineHeight + size * 0.04);
+  });
+}
+
+/** The atlas for every face of every cube, and where each tile sits in it. */
+function buildAtlas(allFaces) {
+  const tiles = allFaces.length * FACES_PER_CUBE;
+  const rows = Math.ceil(tiles / ATLAS_COLUMNS);
+  const canvas = document.createElement("canvas");
+  canvas.width = ATLAS_COLUMNS * TILE;
+  canvas.height = rows * TILE;
+  const ctx = canvas.getContext("2d");
+  allFaces.forEach((faces, c) => faces.forEach((text, f) => {
+    const tile = c * FACES_PER_CUBE + f;
+    drawFace(ctx, text, (tile % ATLAS_COLUMNS) * TILE, Math.floor(tile / ATLAS_COLUMNS) * TILE);
+  }));
+  const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  return texture;
+  return { texture, rows };
+}
+
+/** One mesh holding all of a cube's word labels, each mapped to its atlas tile. */
+function labelGeometryFor(cubeIndex, faces, rows) {
+  const inset = 1.5 / TILE;   // keep a hair inside each tile so neighbours never bleed in
+  const parts = [];
+  faces.forEach((text, f) => {
+    if (!text) return;
+    const plane = labelGeometry.clone();
+    const tile = cubeIndex * FACES_PER_CUBE + f;
+    const col = tile % ATLAS_COLUMNS, row = Math.floor(tile / ATLAS_COLUMNS);
+    const uv = plane.attributes.uv;
+    for (let i = 0; i < uv.count; i++) {
+      const u = inset + uv.getX(i) * (1 - 2 * inset), v = inset + uv.getY(i) * (1 - 2 * inset);
+      uv.setXY(i, (col + u) / ATLAS_COLUMNS, 1 - (row + 1 - v) / rows);
+    }
+    plane.applyMatrix4(new THREE.Matrix4().compose(
+      FACE_NORMALS[f].clone().multiplyScalar(0.5015), FACE_ROTATIONS[f], new THREE.Vector3(1, 1, 1)));
+    parts.push(plane);
+  });
+  return parts.length ? mergeGeometries(parts) : null;
 }
 
 const surface = { roughness: 0.38, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.2 };
@@ -208,20 +246,20 @@ function slotPosition(slot) {
 function buildCubes() {
   const count = COLUMNS * ROWS * LAYERS;
   const slots = [...Array(count).keys()].sort(() => Math.random() - 0.5);
-  cubeFaces(count).forEach((faces, index) => {
+  const allFaces = cubeFaces(count);
+  const atlas = buildAtlas(allFaces);
+  const labelMaterial = new THREE.MeshPhysicalMaterial({ map: atlas.texture, ...surface });
+  allFaces.forEach((faces, index) => {
     const group = new THREE.Group();
     const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
     body.castShadow = body.receiveShadow = true;
     group.add(body);
-    faces.forEach((text, f) => {
-      if (!text) return;
-      const label = new THREE.Mesh(
-        labelGeometry, new THREE.MeshPhysicalMaterial({ map: faceTexture(text), ...surface }));
-      label.quaternion.copy(FACE_ROTATIONS[f]);
-      label.position.copy(FACE_NORMALS[f]).multiplyScalar(0.5015);
-      label.receiveShadow = true;
-      group.add(label);
-    });
+    const geometry = labelGeometryFor(index, faces, atlas.rows);
+    if (geometry) {
+      const labels = new THREE.Mesh(geometry, labelMaterial);
+      labels.receiveShadow = true;
+      group.add(labels);
+    }
     blockRoot.add(group);
 
     const slot = slots[index];
