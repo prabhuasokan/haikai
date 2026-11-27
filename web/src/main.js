@@ -255,7 +255,7 @@ function layout() {
   camera.position.set(0, 0, distance);
   camera.updateProjectionMatrix();
 
-  blockCenter = new THREE.Vector3(0, view.halfH * 0.43, 0);
+  blockCenter = new THREE.Vector3(0, view.halfH * 0.46, 0);
   rowY = [-0.15, -0.33, -0.51].map((f) => f * view.halfH);
   layoutTray();
   layoutGuides();
