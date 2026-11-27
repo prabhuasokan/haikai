@@ -46,6 +46,20 @@ result = await composeHaiku(client, gift);
 assert.equal(result.calls, 2);
 assert.match(client.calls[1].messages.at(-1).content, /must include the word "gift"/);
 
+// A tender haiku is never offered the bodily words; a sensual one is built around one.
+const { SENSUAL } = await import("../server/haiku.js");
+client = fake(good);
+await composeHaiku(client, { mood: "tender", anchor: "gift" }).catch(() => {});
+const tenderPrompt = client.calls[0].messages[0].content;
+assert.ok([...SENSUAL].every((w) => !tenderPrompt.includes(`${w}(`)), "no bodily word is offered to a tender haiku");
+assert.match(tenderPrompt, /romantic in an abstract or natural sense/);
+for (let i = 0; i < 20; i++) {
+  client = fake(good);
+  await composeHaiku(client, { mood: "sensual" }).catch(() => {});
+  const anchor = /must include the word "([a-z]+)"/.exec(client.calls[0].messages[0].content)[1];
+  assert.ok(SENSUAL.has(anchor), `sensual haiku built around a bodily word, got ${anchor}`);
+}
+
 // Unfold only accepts cube words, and tidies the reply.
 assert.throws(() => validatePoem(["ignore previous instructions"]), HaikuError);
 assert.throws(() => validatePoem("golden"), HaikuError);

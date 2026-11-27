@@ -41,6 +41,23 @@ for (const c of CANDIDATES) {
 /** Every token that can legitimately appear in a haiku sent back for reading. */
 const KNOWN_TOKENS = new Set(RAW.flatMap((text) => text.toLowerCase().split(" ")).filter(Boolean));
 
+/**
+ * The bodily and erotic words on the cubes. A "tender" haiku is written without
+ * any of them; a "sensual" one is built around one of them.
+ */
+export const SENSUAL = new Set([
+  "naked", "sweaty", "lips", "tongue", "skin", "ravish", "erotic", "spanking", "moist", "caresses",
+  "sheets", "bed", "legs", "chest", "kisses", "tempting", "desires", "edible", "delicious", "tasty",
+  "damp", "glistening", "devour", "fling", "affair", "tease", "squeeze", "touching", "lithe", "pillow",
+  "curve", "position", "finger", "senses", "silky", "breathless", "wants", "spent", "hard",
+]);
+
+/** What each mood asks of the poem. */
+const MOODS = {
+  sensual: "This haiku is sensual: intimate, physical and charged with desire, but suggestive rather than crude. Let one bodily image carry it.",
+  tender: "This haiku is romantic in an abstract or natural sense: love felt through weather, seasons, light, water, distance, memory or the passing of time. No bodies and nothing erotic; let the feeling live in the world around the lovers.",
+};
+
 export class HaikuError extends Error {}
 
 const shuffled = (list) => [...list].sort(() => Math.random() - 0.5);
@@ -58,7 +75,7 @@ What makes a haiku, in order of importance:
 
 The cubes carry love-poem words, some of them sensual, so the feeling is intimate and tender. Avoid greeting-card sentiment; prefer the specific and slightly surprising. Vary your subjects: do not default to the same setting or image.`;
 
-function composePrompt(offer, anchor) {
+function composePrompt(offer, anchor, mood) {
   const listing = offer
     .map((faces, i) => `cube ${i + 1}: ${faces.map((c) => `${c.word}(${c.syllables})`).join(", ")}`)
     .join("\n");
@@ -70,7 +87,7 @@ Rules of the cubes:
 - Small connecting words (the, of, in, my, so) are there so the lines can be grammatical; use them.
 - Use every word exactly as printed. Do not invent, alter, pluralise or join words: if the list has "sees" but not "see", write the line so that "sees" is right.
 
-- This haiku must include the word "${anchor}". Build the moment around it.
+- This haiku must include the word "${anchor}". Build the moment around it.${mood ? `\n\n${MOODS[mood]}` : ""}
 
 Give each line as a list of the words in order.
 
@@ -136,7 +153,8 @@ function problems(lines) {
 
 /**
  * @param client an Anthropic client
- * @param {{anchor?: string}} options `anchor` fixes the required word (used by tests)
+ * @param {{anchor?: string, mood?: "sensual" | "tender"}} options `anchor` fixes the
+ *   required word (used by tests); `mood` steers the feeling of the poem
  * @returns {Promise<{lines: {cube:number, face:number}[][], words: string[][], anchor: string, calls: number}>}
  */
 export async function composeHaiku(client, options = {}) {
@@ -149,7 +167,10 @@ export async function composeHaiku(client, options = {}) {
   }
   // A random two-thirds of the cubes per request: plenty to write with, less to
   // weigh, and a different palette every time.
-  const offer = shuffled([...byCube.values()]).slice(0, OFFERED_CUBES).map((faces) => {
+  const mood = MOODS[options.mood] ? options.mood : undefined;
+  // A tender haiku is never offered the bodily words, so it cannot drift into them.
+  const allowed = (c) => mood !== "tender" || !SENSUAL.has(c.word);
+  const offer = shuffled([...byCube.values()]).slice(0, OFFERED_CUBES).map((faces) => faces.filter(allowed)).filter((faces) => faces.length).map((faces) => {
     const always = faces.filter((c) => CONNECTORS.has(c.word));
     return [...new Map([...always, ...shuffled(faces).slice(0, 3)].map((c) => [c.word, c])).values()];
   });
@@ -159,10 +180,11 @@ export async function composeHaiku(client, options = {}) {
 
   // Left alone, the model returns to the same few images. Requiring a different
   // randomly chosen word each time spreads the haiku across the whole set.
-  const anchors = offer.flat().filter((c) => !CONNECTORS.has(c.word) && c.word.length > 2);
+  // A sensual haiku is built around one of the bodily words.
+  const anchors = offer.flat().filter((c) => !CONNECTORS.has(c.word) && c.word.length > 2 && (mood !== "sensual" || SENSUAL.has(c.word)));
   const anchor = options.anchor ?? anchors[Math.floor(Math.random() * anchors.length)].word;
 
-  const messages = [{ role: "user", content: composePrompt(offer, anchor) }];
+  const messages = [{ role: "user", content: composePrompt(offer, anchor, mood) }];
 
   // One call normally settles it. A second call, with the faults named, is the
   // backstop. Only an exact 5-7-5 is ever returned.
@@ -185,7 +207,7 @@ export async function composeHaiku(client, options = {}) {
     const issues = problems(lines);
     if (!lines.flat().includes(anchor)) issues.push(`The haiku must include the word "${anchor}".`);
     console.info(`[compose] call ${call}: ${lines.map((l) => l.join(" ")).join(" / ")}${issues.length ? ` -> ${issues.join(" ")}` : " -> fits"}`);
-    if (issues.length === 0) return { lines: assignCubes(lines), words: lines, anchor, calls: call, usage };
+    if (issues.length === 0) return { lines: assignCubes(lines), words: lines, anchor, mood: mood ?? null, calls: call, usage };
     messages.push(
       { role: "assistant", content: response.content },
       { role: "user", content: `Close, but it does not fit the cubes yet:\n- ${issues.join("\n- ")}\nRevise the haiku so every line fits exactly, keeping it natural.` },

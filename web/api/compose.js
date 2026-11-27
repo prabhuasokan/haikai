@@ -4,4 +4,5 @@ import { getClient, post } from "../server/http.js";
 
 export const config = { maxDuration: 30 };
 
-export default post(async () => composeHaiku(getClient()));
+// POST body may name a mood, "sensual" or "tender"; anything else is ignored.
+export default post(async (body) => composeHaiku(getClient(), { mood: body.mood }));
