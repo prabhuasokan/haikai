@@ -14,6 +14,11 @@ if (!target || !out) throw new Error("usage: collect-haiku.mjs <count> <out.json
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const lines = existsSync(out) ? readFileSync(out, "utf8").split("\n").filter(Boolean) : [];
+const already = lines.filter((line) => !mood || JSON.parse(line).mood === mood).length;
+let saved = already, misses = 0, tokensIn = 0, tokensOut = 0;
+if (already) console.log(`RESUMING with ${already} ${mood} already saved`);
+
 // Spreading the batch: each haiku is built around one of the least-used words
 // so far, and the most-used words are held back entirely.
 const SMALL = new Set("the a an my your our her his its of to in on at with for into over under through between and but so or as if all any one many that this those which who what you me we us i he she it they there here up down around across along after before too also every not no never".split(" "));
@@ -29,10 +34,6 @@ function nextRequest() {
   const avoid = words.sort((a, b) => usage.get(b) - usage.get(a)).filter((w) => usage.get(w) > average * 2.5 && w !== anchor).slice(0, 30);
   return { ...(mood ? { mood } : {}), anchor, avoid };
 }
-const lines = existsSync(out) ? readFileSync(out, "utf8").split("\n").filter(Boolean) : [];
-const already = lines.filter((line) => !mood || JSON.parse(line).mood === mood).length;
-let saved = already, misses = 0, tokensIn = 0, tokensOut = 0;
-if (already) console.log(`RESUMING with ${already} ${mood} already saved`);
 const started = Date.now();
 const minutes = () => Math.round((Date.now() - started) / 60000);
 const cost = () => ((tokensIn * 4 + tokensOut * 20) / 1e6).toFixed(2);
