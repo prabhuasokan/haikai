@@ -1211,6 +1211,32 @@ clearButton.addEventListener("click", clearTray);
 shuffleButton.addEventListener("click", shuffle);
 composeButton.addEventListener("click", compose);
 explodeButton.addEventListener("click", toggleExplode);
+
+// Thirty seconds in, if the block has never been burst, a small tip points at
+// the button. It shows once, and never again once someone has tried it.
+const explodeTip = document.getElementById("explode-tip");
+const TRIED = "haikai.exploded";
+const tried = () => { try { return localStorage.getItem(TRIED) === "1"; } catch { return false; } };
+function hideExplodeTip() {
+  explodeTip.classList.add("hidden");
+  explodeButton.classList.remove("beckon");
+}
+explodeButton.addEventListener("click", () => {
+  hideExplodeTip();
+  try { localStorage.setItem(TRIED, "1"); } catch { /* private mode */ }
+});
+function offerExplodeTip() {
+  if (exploded || tried()) return;
+  // Not over the about page or mid-compose: wait a little and look again.
+  if (composing || !document.getElementById("about").classList.contains("hidden")) {
+    setTimeout(offerExplodeTip, 4000);
+    return;
+  }
+  explodeTip.classList.remove("hidden");
+  explodeButton.classList.add("beckon");
+  setTimeout(hideExplodeTip, 8000);
+}
+if (!FILM && !tried()) setTimeout(offerExplodeTip, 30000);
 unfoldButton.addEventListener("click", unfold);
 
 // The cube faces are drawn to canvases, so the face font must be ready first.

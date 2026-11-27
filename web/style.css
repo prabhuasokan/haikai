@@ -242,6 +242,41 @@ header p {
 #explode.on .burst { opacity: 0; transform: scale(1.5); }
 #explode.on .gather { opacity: 1; transform: scale(1); }
 
+/* After a while, a quiet nudge toward the burst button, once. */
+#explode-tip {
+  position: absolute;
+  top: calc(max(calc(env(safe-area-inset-top) + 10px), 3.6dvh) + 54px);
+  right: 10px;
+  margin: 0;
+  padding: 7px 14px;
+  border: 1px solid rgb(var(--ivory) / 0.22);
+  border-radius: 16px;
+  background: rgb(30 7 9 / 0.92);
+  color: rgb(var(--ivory) / 0.85);
+  font-size: 14px;
+  font-style: italic;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.9s, transform 0.9s;
+}
+#explode-tip::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: 22px;
+  width: 10px;
+  height: 10px;
+  border-left: 1px solid rgb(var(--ivory) / 0.22);
+  border-top: 1px solid rgb(var(--ivory) / 0.22);
+  background: rgb(30 7 9);
+  transform: rotate(45deg);
+}
+#explode-tip.hidden { opacity: 0; transform: translateY(-4px); transition-duration: 0.5s; }
+#explode.beckon { animation: beckon 2.4s ease-in-out 3; }
+@keyframes beckon {
+  50% { box-shadow: 0 0 0 7px rgb(var(--ivory) / 0.07), 0 0 18px rgb(var(--ivory) / 0.18); border-color: rgb(var(--ivory) / 0.5); }
+}
+
 #hint {
   position: absolute;
   left: 0;
