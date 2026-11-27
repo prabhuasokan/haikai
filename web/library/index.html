@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>haikai · the library</title>
+<style>
+  :root { --ivory: 245 235 204; --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; padding: 34px 20px 80px; background: linear-gradient(#32080c, #170407 60%, #100305) fixed; color: rgb(var(--ivory)); font-family: var(--serif); }
+  main { max-width: 640px; margin: 0 auto; }
+  h1 { margin: 0; text-align: center; font-weight: 400; font-style: italic; font-size: 24px; letter-spacing: 2px; }
+  h1 a { color: inherit; text-decoration: none; }
+  .sub { margin: 4px 0 24px; text-align: center; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: rgb(var(--ivory) / 0.45); }
+  nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 22px; }
+  nav button { padding: 6px 14px; border: 1px solid rgb(var(--ivory) / 0.2); border-radius: 16px; background: none; color: rgb(var(--ivory) / 0.7); font: italic 14px var(--serif); cursor: pointer; }
+  nav button em { font-style: normal; color: rgb(var(--ivory) / 0.4); margin-left: 4px; }
+  nav button[aria-pressed="true"] { background: rgb(var(--ivory) / 0.12); color: rgb(var(--ivory)); }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { position: relative; padding: 16px 0 16px 52px; border-top: 1px solid rgb(var(--ivory) / 0.09); border-left: 2px solid transparent; }
+  li.tender { border-left-color: rgb(150 180 210 / 0.5); }
+  li.romantic { border-left-color: rgb(226 180 120 / 0.55); }
+  li.sensual { border-left-color: rgb(200 80 90 / 0.6); }
+  li .n { position: absolute; left: 6px; top: 18px; width: 34px; text-align: right; font-size: 12px; color: rgb(var(--ivory) / 0.35); font-variant-numeric: tabular-nums; }
+  li p { margin: 0; font-size: 19px; line-height: 1.45; font-style: italic; }
+  li small { display: block; margin-top: 6px; font-size: 12px; color: rgb(var(--ivory) / 0.38); }
+  body[data-mood="tender"] li:not(.tender), body[data-mood="romantic"] li:not(.romantic), body[data-mood="sensual"] li:not(.sensual) { display: none; }
+</style>
+<main>
+  <h1><a href="/">haikai</a></h1>
+  <p class="sub">the 500 haiku behind Compose</p>
+  <nav>
+    <button data-mood="" aria-pressed="true">all<em>500</em></button>
+    <button data-mood="tender" aria-pressed="false">tender<em>263</em></button>
+    <button data-mood="romantic" aria-pressed="false">romantic<em>177</em></button>
+    <button data-mood="sensual" aria-pressed="false">sensual<em>60</em></button>
+  </nav>
+  <ol>
+<li class="sensual"><span class="n">1</span><p>nocturnal music<br>you hummed into my pillow<br>naked the moist air</p><small>sensual</small></li>
+<li class="sensual"><span class="n">2</span><p>our vacation fling<br>full moon shines across his chest<br>quietly i taste</p><small>sensual</small></li>
+<li class="sensual"><span class="n">3</span><p>after dinner wine<br>the bright moon across your chest<br>spent we stay resting</p><small>sensual</small></li>
+<li class="sensual"><span class="n">4</span><p>after sunset heat<br>her legs across the moist sheets<br>we hummed quietly</p><small>sensual</small></li>
+<li class="sensual"><span class="n">5</span><p>the warm dark chocolate<br>tasty on your sweaty chest<br>i slip down breathless</p><small>sensual</small></li>
+<li class="sensual"><span class="n">6</span><p>our vacation fling<br>the light across her damp skin<br>one last taste so sweet</p><small>sensual</small></li>
+<li class="sensual"><span class="n">7</span><p>sunset through her dress<br>i taste your tempting kisses<br>after the warm dark</p><small>sensual</small></li>
+<li class="sensual"><span class="n">8</span><p>under icy moon<br>your naked curve touching me<br>we slip into sheets</p><small>sensual</small></li>
+<li class="sensual"><span class="n">9</span><p>dark sunset damp air<br>we held every silky curve<br>her radiant smile</p><small>sensual</small></li>
+<li class="sensual"><span class="n">10</span><p>starlight across skin<br>lover desires the warm curve<br>of glistening legs</p><small>sensual</small></li>
+<li class="sensual"><span class="n">11</span><p>sun on your damp chest<br>lazy she quietly sings<br>a song inside you</p><small>sensual</small></li>
+<li class="sensual"><span class="n">12</span><p>home after dinner<br>i squeeze your lazy finger<br>one spark burning bright</p><small>sensual</small></li>
+<li class="sensual"><span class="n">13</span><p>the sun on damp skin<br>i tease your legs quietly<br>my lover waiting</p><small>sensual</small></li>
+<li class="sensual"><span class="n">14</span><p>starlight across skin<br>her kisses slip to my curve<br>open burning ache</p><small>sensual</small></li>
+<li class="sensual"><span class="n">15</span><p>moon through the warm room<br>touching your glistening chest<br>i ache quietly</p><small>sensual</small></li>
+<li class="sensual"><span class="n">16</span><p>the moon on damp sheets<br>she quietly holds your legs<br>tempting warm untried</p><small>sensual</small></li>
+<li class="sensual"><span class="n">17</span><p>a warm damp pillow<br>your finger touching my chest<br>soft i ache for you</p><small>sensual</small></li>
+<li class="sensual"><span class="n">18</span><p>lazy naked legs<br>you hummed into my pillow<br>warm after breakfast</p><small>sensual</small></li>
+<li class="sensual"><span class="n">19</span><p>nocturnal starlight<br>your damp arms on my pillow<br>near achingly warm</p><small>sensual</small></li>
+<li class="sensual"><span class="n">20</span><p>after the dinner<br>her finger along my lips<br>too sweet you tease me</p><small>sensual</small></li>
+<li class="romantic"><span class="n">21</span><p>after dinner light<br>my heart hummed the playful song<br>your glance its free spark</p><small>romantic</small></li>
+<li class="romantic"><span class="n">22</span><p>a nocturnal stroll<br>radiant you hummed so soft<br>starlight on your dress</p><small>romantic</small></li>
+<li class="romantic"><span class="n">23</span><p>our lazy dinner<br>she hummed quietly to me<br>your eyes warm kisses</p><small>romantic</small></li>
+<li class="romantic"><span class="n">24</span><p>starlight through the sheets<br>he sees her cute resting lips<br>achingly near you</p><small>romantic</small></li>
+<li class="romantic"><span class="n">25</span><p>breakfast in the dark<br>your spirit holds my warm heart<br>stay for a sweet song</p><small>romantic</small></li>
+<li class="romantic"><span class="n">26</span><p>sunset a sweet drink<br>here your lips taste of starlight<br>stay my beloved one</p><small>romantic</small></li>
+<li class="romantic"><span class="n">27</span><p>light across the bed<br>he sees you breathless waiting<br>a sweet ache inside</p><small>romantic</small></li>
+<li class="romantic"><span class="n">28</span><p>under the dark sheets<br>finally your eyes open<br>breathless you smile too</p><small>romantic</small></li>
+<li class="romantic"><span class="n">29</span><p>the nocturnal heat<br>your humor across my lips<br>kisses finally</p><small>romantic</small></li>
+<li class="romantic"><span class="n">30</span><p>the soft breakfast sun<br>i stay here my head resting<br>the firm chest i love</p><small>romantic</small></li>
+<li class="romantic"><span class="n">31</span><p>the nocturnal moon<br>warm wine ran across the lips<br>you finally near</p><small>romantic</small></li>
+<li class="romantic"><span class="n">32</span><p>the sun over us<br>your soft dress across the bed<br>i ache with yearning</p><small>romantic</small></li>
+<li class="romantic"><span class="n">33</span><p>icy moon her dress<br>through those soft untried kisses<br>taste of bitter heat</p><small>romantic</small></li>
+<li class="romantic"><span class="n">34</span><p>her soft face in sun<br>pillow holds the aroma<br>of you so lazy</p><small>romantic</small></li>
+<li class="romantic"><span class="n">35</span><p>warm sheets lazy gaze<br>i hummed to your human chest<br>the open flower</p><small>romantic</small></li>
+<li class="romantic"><span class="n">36</span><p>sunset over skin<br>before we drink the strong wine<br>you hummed soft lover</p><small>romantic</small></li>
+<li class="romantic"><span class="n">37</span><p>starlight on her hair<br>i stroll with you expecting<br>every warm surprise</p><small>romantic</small></li>
+<li class="romantic"><span class="n">38</span><p>sunset on the sheets<br>playful kisses silky heat<br>an ache inside me</p><small>romantic</small></li>
+<li class="romantic"><span class="n">39</span><p>breakfast in your bed<br>sweet chocolate across her skin<br>touching lips i taste</p><small>romantic</small></li>
+<li class="romantic"><span class="n">40</span><p>warm wine starlight shines<br>across my skin electric<br>as the beloved hummed</p><small>romantic</small></li>
+<li class="romantic"><span class="n">41</span><p>starlight on the wine<br>kisses across your soft skin<br>dinner waiting too</p><small>romantic</small></li>
+<li class="romantic"><span class="n">42</span><p>warm sun on the sheets<br>playful glance across the room<br>my sweet beloved sings</p><small>romantic</small></li>
+<li class="romantic"><span class="n">43</span><p>sunset on the beach<br>we stroll along quietly<br>your gaze my sweet choice</p><small>romantic</small></li>
+<li class="romantic"><span class="n">44</span><p>after dinner wine<br>the problem of your soft skin<br>finally i turn</p><small>romantic</small></li>
+<li class="romantic"><span class="n">45</span><p>the dreamy sunset<br>you hummed along with her smile<br>a nocturnal flame</p><small>romantic</small></li>
+<li class="romantic"><span class="n">46</span><p>a lazy breakfast<br>he hummed over her poem<br>neat light warm inside</p><small>romantic</small></li>
+<li class="romantic"><span class="n">47</span><p>breakfast the bright sun<br>my favorite thing your eyes<br>achingly patient</p><small>romantic</small></li>
+<li class="romantic"><span class="n">48</span><p>waiting in the sun<br>hair across my lazy eyes<br>a sweet difference</p><small>romantic</small></li>
+<li class="romantic"><span class="n">49</span><p>starlight on the sheets<br>soft my lover hummed right here<br>a sweet knowing smile</p><small>romantic</small></li>
+<li class="romantic"><span class="n">50</span><p>starlight on the sheets<br>my lips ache powerfully<br>waiting i taste you</p><small>romantic</small></li>
+<li class="romantic"><span class="n">51</span><p>icy air our sheets<br>he held me never able<br>to go quietly</p><small>romantic</small></li>
+<li class="romantic"><span class="n">52</span><p>quietly you stay<br>resting on his human heart<br>a breakfast light shines</p><small>romantic</small></li>
+<li class="romantic"><span class="n">53</span><p>the woman resting<br>his finger along her hair<br>content here with me</p><small>romantic</small></li>
+<li class="romantic"><span class="n">54</span><p>the icy moon soars<br>my lover finally home<br>able to return</p><small>romantic</small></li>
+<li class="romantic"><span class="n">55</span><p>the soft movie light<br>shines across your resting head<br>your eyes my sweet ache</p><small>romantic</small></li>
+<li class="romantic"><span class="n">56</span><p>under the full moon<br>your silky dress my problem<br>so we go to bed</p><small>romantic</small></li>
+<li class="romantic"><span class="n">57</span><p>so lazy in bed<br>your finger touching my lips<br>bitter aroma</p><small>romantic</small></li>
+<li class="romantic"><span class="n">58</span><p>under the warm sun<br>her quietly human smile<br>soft for his kisses</p><small>romantic</small></li>
+<li class="romantic"><span class="n">59</span><p>warm breakfast in bed<br>you hummed a soft happy song<br>sun across the sheets</p><small>romantic</small></li>
+<li class="romantic"><span class="n">60</span><p>the vacation sun<br>we stay in your arms too warm<br>forgive the dinner</p><small>romantic</small></li>
+<li class="romantic"><span class="n">61</span><p>sunset on her skin<br>lips touching the point of light<br>breathless sweet longing</p><small>romantic</small></li>
+<li class="romantic"><span class="n">62</span><p>sunset through your hair<br>she sees it quietly wise<br>his playful heart too</p><small>romantic</small></li>
+<li class="romantic"><span class="n">63</span><p>warm wine last chocolate<br>my lover sings in the bed<br>i go to his arms</p><small>romantic</small></li>
+<li class="romantic"><span class="n">64</span><p>our last vacation<br>sun across her floral dress<br>the taste of starlight</p><small>romantic</small></li>
+<li class="romantic"><span class="n">65</span><p>full moon through the room<br>your lazy kisses taste sweet<br>we turn to the heat</p><small>romantic</small></li>
+<li class="romantic"><span class="n">66</span><p>lazy sunset here<br>i taste the sun on warm skin<br>we drink the starlight</p><small>romantic</small></li>
+<li class="romantic"><span class="n">67</span><p>your favorite dress<br>we stroll under the full moon<br>finally kisses</p><small>romantic</small></li>
+<li class="romantic"><span class="n">68</span><p>my friend the warm sun<br>i return to his soft smile<br>one patient yearning</p><small>romantic</small></li>
+<li class="romantic"><span class="n">69</span><p>a lazy breakfast<br>i ache for your silky glance<br>we stay here touching</p><small>romantic</small></li>
+<li class="romantic"><span class="n">70</span><p>her soft silky dress<br>the last flame went down he hummed<br>a sweet song for me</p><small>romantic</small></li>
+<li class="romantic"><span class="n">71</span><p>warm room after wine<br>you stare across my pillow<br>his caresses stay</p><small>romantic</small></li>
+<li class="romantic"><span class="n">72</span><p>dark room soft starlight<br>her floral kisses so near<br>i ache for my love</p><small>romantic</small></li>
+<li class="romantic"><span class="n">73</span><p>lazy sunset heat<br>your dress left across the bed<br>breathless i taste you</p><small>romantic</small></li>
+<li class="romantic"><span class="n">74</span><p>the last light of sun<br>across your radiant face<br>you slip into bed</p><small>romantic</small></li>
+<li class="romantic"><span class="n">75</span><p>sunset on the beach<br>her radiant face resting<br>held so quietly</p><small>romantic</small></li>
+<li class="romantic"><span class="n">76</span><p>warm breakfast in bed<br>her messy hair across sheets<br>your surprise kisses</p><small>romantic</small></li>
+<li class="romantic"><span class="n">77</span><p>your clothes left behind<br>the taste of bitter chocolate<br>soft you hummed along</p><small>romantic</small></li>
+<li class="romantic"><span class="n">78</span><p>dinner on the beach<br>her happy smile sunset light<br>our soft lazy stroll</p><small>romantic</small></li>
+<li class="romantic"><span class="n">79</span><p>soft nocturnal air<br>your human heat touching me<br>achingly we slip</p><small>romantic</small></li>
+<li class="romantic"><span class="n">80</span><p>the sun behind us<br>my lover radiant hummed<br>into the starlight</p><small>romantic</small></li>
+<li class="romantic"><span class="n">81</span><p>starlight on the sheets<br>she sees my eyes through the room<br>warm a playful spark</p><small>romantic</small></li>
+<li class="romantic"><span class="n">82</span><p>starlight through our hair<br>the patient crush of his arms<br>i return to you</p><small>romantic</small></li>
+<li class="romantic"><span class="n">83</span><p>starlight in the air<br>my gaze soft across her face<br>achingly content</p><small>romantic</small></li>
+<li class="romantic"><span class="n">84</span><p>sunset through our room<br>my kind man hummed quietly<br>light across my skin</p><small>romantic</small></li>
+<li class="romantic"><span class="n">85</span><p>dark after sunset<br>the patient finger resting<br>on my open heart</p><small>romantic</small></li>
+<li class="romantic"><span class="n">86</span><p>nocturnal music<br>your finger over my skin<br>i held the longing</p><small>romantic</small></li>
+<li class="romantic"><span class="n">87</span><p>after dinner wine<br>you taste bitter on my skin<br>quietly we join</p><small>romantic</small></li>
+<li class="romantic"><span class="n">88</span><p>sunset through your hair<br>quietly i glance across<br>my head resting near</p><small>romantic</small></li>
+<li class="romantic"><span class="n">89</span><p>the pillow so soft<br>her face achingly content<br>bright breakfast waiting</p><small>romantic</small></li>
+<li class="romantic"><span class="n">90</span><p>under the full moon<br>your bold gaze holds me ready<br>her messy pillow</p><small>romantic</small></li>
+<li class="romantic"><span class="n">91</span><p>after the sunset<br>my nocturnal partner sees<br>warm light in her hair</p><small>romantic</small></li>
+<li class="romantic"><span class="n">92</span><p>sun across our sheets<br>my head resting near you too<br>finally i dreamed</p><small>romantic</small></li>
+<li class="romantic"><span class="n">93</span><p>after dinner stroll<br>your warm lips taste of the wine<br>her bright gaze holds me</p><small>romantic</small></li>
+<li class="romantic"><span class="n">94</span><p>sunset in my hair<br>you stare across the warm sheets<br>a bold fleeting smile</p><small>romantic</small></li>
+<li class="romantic"><span class="n">95</span><p>bright nocturnal air<br>achingly it caresses<br>along my soft dress</p><small>romantic</small></li>
+<li class="romantic"><span class="n">96</span><p>after the sunset<br>across the dinner she sees<br>his longing open</p><small>romantic</small></li>
+<li class="romantic"><span class="n">97</span><p>lazy sun soft air<br>the untried pillow your hair<br>resting quietly</p><small>romantic</small></li>
+<li class="romantic"><span class="n">98</span><p>the sunset movie<br>her bright hair across my chest<br>we hummed the music</p><small>romantic</small></li>
+<li class="romantic"><span class="n">99</span><p>the soft moon behind<br>she looks right into his eyes<br>longing liquid light</p><small>romantic</small></li>
+<li class="romantic"><span class="n">100</span><p>sunset the soft sheets<br>i taste your breathless passion<br>patient moon shines through</p><small>romantic</small></li>
+<li class="romantic"><span class="n">101</span><p>sunset over us<br>his bold lips ruffle her hair<br>we drink the warm wine</p><small>romantic</small></li>
+<li class="romantic"><span class="n">102</span><p>the warm aroma<br>he holds my face quietly<br>after our routine</p><small>romantic</small></li>
+<li class="romantic"><span class="n">103</span><p>starlight down her hair<br>your spirit sings near my chest<br>soft lips every glance</p><small>romantic</small></li>
+<li class="romantic"><span class="n">104</span><p>after the full moon<br>a couple resting inside<br>his arms her soft heat</p><small>romantic</small></li>
+<li class="romantic"><span class="n">105</span><p>warm wine in the room<br>she hummed soft into my chest<br>a lazy lover</p><small>romantic</small></li>
+<li class="romantic"><span class="n">106</span><p>light across your hair<br>patient finger caresses<br>breathless i smile too</p><small>romantic</small></li>
+<li class="romantic"><span class="n">107</span><p>lazy sun on skin<br>i ruffle your head beloved<br>the sweet aroma</p><small>romantic</small></li>
+<li class="romantic"><span class="n">108</span><p>under the bright sun<br>your hair free across our bed<br>lips touching waiting</p><small>romantic</small></li>
+<li class="romantic"><span class="n">109</span><p>starlight on the wine<br>achingly sweet it sings too<br>i left before you</p><small>romantic</small></li>
+<li class="romantic"><span class="n">110</span><p>in the lazy sun<br>achingly yearning for you<br>i return to you</p><small>romantic</small></li>
+<li class="romantic"><span class="n">111</span><p>sunset on the beach<br>warm starlight i turn to you<br>bright moon so near home</p><small>romantic</small></li>
+<li class="romantic"><span class="n">112</span><p>under a dark moon<br>starlight shines for my sweet crush<br>our last spark soars up</p><small>romantic</small></li>
+<li class="romantic"><span class="n">113</span><p>open to starlight<br>waiting for the moon to go<br>beloved i dreamed you</p><small>romantic</small></li>
+<li class="romantic"><span class="n">114</span><p>a lazy warm sun<br>our soft stroll with one sweet glance<br>content my beloved</p><small>romantic</small></li>
+<li class="romantic"><span class="n">115</span><p>nocturnal flame shines<br>our passion achingly bright<br>i return to you</p><small>romantic</small></li>
+<li class="romantic"><span class="n">116</span><p>the nocturnal air<br>tired i stroll with my beloved<br>its warm aroma</p><small>romantic</small></li>
+<li class="romantic"><span class="n">117</span><p>icy air of home<br>nocturnal light held you dear<br>my heart longing soars</p><small>romantic</small></li>
+<li class="romantic"><span class="n">118</span><p>lazy breakfast sun<br>i hummed excited for you<br>your playful spirit</p><small>romantic</small></li>
+<li class="tender"><span class="n">119</span><p>the bright sunset air<br>waiting before the starlight<br>a kind spirit sings</p><small>tender</small></li>
+<li class="romantic"><span class="n">120</span><p>our bold sunset soars<br>i must return before dark<br>nocturnal flower</p><small>romantic</small></li>
+<li class="romantic"><span class="n">121</span><p>after the full moon<br>we drink your bitter wine love<br>taste of beach light too</p><small>romantic</small></li>
+<li class="romantic"><span class="n">122</span><p>after the sunset<br>your kind spirit resting here<br>a dark open space</p><small>romantic</small></li>
+<li class="romantic"><span class="n">123</span><p>in the icy air<br>our beloved soars free as light<br>so finally home</p><small>romantic</small></li>
+<li class="romantic"><span class="n">124</span><p>sunset liquid heat<br>the moon holds your poem too<br>i stroll on yearning</p><small>romantic</small></li>
+<li class="romantic"><span class="n">125</span><p>the full moon our stroll<br>quietly into bright air<br>you so near beloved</p><small>romantic</small></li>
+<li class="romantic"><span class="n">126</span><p>our sunset dinner<br>the moon shines inside his wine<br>we stay up patient</p><small>romantic</small></li>
+<li class="tender"><span class="n">127</span><p>the electric air<br>patient sun shines over wine<br>finally content</p><small>tender</small></li>
+<li class="romantic"><span class="n">128</span><p>the moon soars across<br>starlight held your fleeting smile<br>we stay achingly</p><small>romantic</small></li>
+<li class="romantic"><span class="n">129</span><p>sensitive starlight<br>the moon sees our longing too<br>a soft return home</p><small>romantic</small></li>
+<li class="romantic"><span class="n">130</span><p>home after dinner<br>we walk under the bright moon<br>a nocturnal song</p><small>romantic</small></li>
+<li class="romantic"><span class="n">131</span><p>the beach after dark<br>we stroll along quietly<br>your flame shines too bright</p><small>romantic</small></li>
+<li class="romantic"><span class="n">132</span><p>achingly bright sun<br>she must return home to me<br>in liquid dark air</p><small>romantic</small></li>
+<li class="romantic"><span class="n">133</span><p>under her dark moon<br>being near you i return<br>home through any space</p><small>romantic</small></li>
+<li class="romantic"><span class="n">134</span><p>the bright icy beach<br>waiting for the happy sun<br>here with you my soul</p><small>romantic</small></li>
+<li class="romantic"><span class="n">135</span><p>a full moon soars up<br>we stay quietly inside<br>our relationship</p><small>romantic</small></li>
+<li class="romantic"><span class="n">136</span><p>the moon shines across<br>we turn left after our song<br>quietly yearning</p><small>romantic</small></li>
+<li class="romantic"><span class="n">137</span><p>the bright icy moon<br>its liquid beauty along<br>my longing for you</p><small>romantic</small></li>
+<li class="romantic"><span class="n">138</span><p>a playful flower<br>in the dark my lover sees<br>our next vacation</p><small>romantic</small></li>
+<li class="romantic"><span class="n">139</span><p>dark beach the moon shines<br>i go home too my dear love<br>a soft song behind</p><small>romantic</small></li>
+<li class="tender"><span class="n">140</span><p>after the sunset<br>the dark chocolate bitter too<br>a spark of music</p><small>tender</small></li>
+<li class="tender"><span class="n">141</span><p>the soft burning flame<br>holds the sunset light inside<br>never ran so bright</p><small>tender</small></li>
+<li class="tender"><span class="n">142</span><p>after the sunset<br>the soft surprise of starlight<br>nocturnal flower</p><small>tender</small></li>
+<li class="tender"><span class="n">143</span><p>the electric air<br>over the dreamy sunset<br>never resting song</p><small>tender</small></li>
+<li class="tender"><span class="n">144</span><p>nocturnal beach heat<br>a patient moon expecting<br>for one last bright flame</p><small>tender</small></li>
+<li class="tender"><span class="n">145</span><p>sunset burning strong<br>the dark holds its icy song<br>a nocturnal ache</p><small>tender</small></li>
+<li class="tender"><span class="n">146</span><p>the patient starlight<br>a flower held quietly<br>with care its bright flame</p><small>tender</small></li>
+<li class="tender"><span class="n">147</span><p>the icy air hummed<br>song over liquid starlight<br>behind its bright flame</p><small>tender</small></li>
+<li class="tender"><span class="n">148</span><p>the last warm sunset<br>heat burning powerfully<br>one moon near too bright</p><small>tender</small></li>
+<li class="tender"><span class="n">149</span><p>warm liquid sunset<br>went across the open beach<br>aroma of wine</p><small>tender</small></li>
+<li class="tender"><span class="n">150</span><p>the moon before dark<br>its soft light waiting for song<br>the patient sun soars</p><small>tender</small></li>
+<li class="tender"><span class="n">151</span><p>after the sunset<br>patient starlight knowing shines<br>inside its flower</p><small>tender</small></li>
+<li class="tender"><span class="n">152</span><p>under the full moon<br>soft music sings across it<br>radiant fleeting</p><small>tender</small></li>
+<li class="tender"><span class="n">153</span><p>sunset on the beach<br>its heat resting there content<br>sweet moon soars along</p><small>tender</small></li>
+<li class="tender"><span class="n">154</span><p>air over the beach<br>the moon achingly needed<br>patient starlight shines</p><small>tender</small></li>
+<li class="tender"><span class="n">155</span><p>the flower giving<br>its aroma into light<br>burning never tired</p><small>tender</small></li>
+<li class="tender"><span class="n">156</span><p>light after dinner<br>bitter chocolate aroma<br>it holds patient heat</p><small>tender</small></li>
+<li class="tender"><span class="n">157</span><p>heat over the beach<br>full moon looks down through starlight<br>song of burning air</p><small>tender</small></li>
+<li class="tender"><span class="n">158</span><p>the lazy warm sun<br>its favorite flower held<br>open to starlight</p><small>tender</small></li>
+<li class="tender"><span class="n">159</span><p>the sunset shines through<br>this relationship holds firm<br>so achingly soft</p><small>tender</small></li>
+<li class="tender"><span class="n">160</span><p>the full moon went down<br>through soft starlight to the beach<br>a fleeting comfort</p><small>tender</small></li>
+<li class="tender"><span class="n">161</span><p>nocturnal starlight<br>able to enter the room<br>its flame patient bright</p><small>tender</small></li>
+<li class="tender"><span class="n">162</span><p>the last sun went down<br>patient starlight over wine<br>here the moon shines strong</p><small>tender</small></li>
+<li class="tender"><span class="n">163</span><p>sunset aroma<br>the excited flame sings too<br>quietly burning</p><small>tender</small></li>
+<li class="tender"><span class="n">164</span><p>sunset over wine<br>the icy starlight ready<br>to drink the soft heat</p><small>tender</small></li>
+<li class="tender"><span class="n">165</span><p>the open flower<br>resting under sweet starlight<br>all ready to go</p><small>tender</small></li>
+<li class="tender"><span class="n">166</span><p>after the full moon<br>chocolate resting quietly<br>song of burning light</p><small>tender</small></li>
+<li class="tender"><span class="n">167</span><p>breakfast warm chocolate<br>radiant music inside<br>achingly fleeting</p><small>tender</small></li>
+<li class="tender"><span class="n">168</span><p>the nocturnal air<br>starlight truly holds one song<br>quietly inside</p><small>tender</small></li>
+<li class="tender"><span class="n">169</span><p>the beach its heart sings<br>bright moon floral aroma<br>love must stroll along</p><small>tender</small></li>
+<li class="tender"><span class="n">170</span><p>sun on icy beach<br>so quietly a match sings<br>its sweet starlight song</p><small>tender</small></li>
+<li class="tender"><span class="n">171</span><p>icy starlight shines<br>down on nocturnal places<br>moon takes care of all</p><small>tender</small></li>
+<li class="tender"><span class="n">172</span><p>soft nocturnal song<br>the wine holds liquid passion<br>radiant fleeting</p><small>tender</small></li>
+<li class="tender"><span class="n">173</span><p>through the last starlight<br>nocturnal eyes held a song<br>lazy breakfast light</p><small>tender</small></li>
+<li class="tender"><span class="n">174</span><p>that lazy sunset<br>starlight resting in the dark<br>its warm smile soars up</p><small>tender</small></li>
+<li class="tender"><span class="n">175</span><p>the last point of light<br>every flower holds the moon<br>burning bright sunset</p><small>tender</small></li>
+<li class="tender"><span class="n">176</span><p>bright burning sunset<br>soft nocturnal light must join<br>dark behind the moon</p><small>tender</small></li>
+<li class="tender"><span class="n">177</span><p>liquid moon on beach<br>its longing sings into wine<br>soft air bitter heat</p><small>tender</small></li>
+<li class="tender"><span class="n">178</span><p>nocturnal flower<br>its gaze soars up to the moon<br>sun waiting in dark</p><small>tender</small></li>
+<li class="tender"><span class="n">179</span><p>dark air before light<br>soft floral aroma held<br>liquid song soars up</p><small>tender</small></li>
+<li class="tender"><span class="n">180</span><p>lazy floral heat<br>one flower resting in light<br>the dark hummed along</p><small>tender</small></li>
+<li class="tender"><span class="n">181</span><p>the soft point of sun<br>before the moon shines sweet air<br>fleeting burning ache</p><small>tender</small></li>
+<li class="tender"><span class="n">182</span><p>before the sun soars<br>icy nocturnal space holds<br>all its last bright flame</p><small>tender</small></li>
+<li class="tender"><span class="n">183</span><p>sunset through the wine<br>dark aroma of chocolate<br>achingly bright beach</p><small>tender</small></li>
+<li class="tender"><span class="n">184</span><p>after the sunset<br>icy moon held in the air<br>too bright with yearning</p><small>tender</small></li>
+<li class="tender"><span class="n">185</span><p>quietly the sun<br>sees every flower inside<br>dark room lazy flame</p><small>tender</small></li>
+<li class="tender"><span class="n">186</span><p>nocturnal starlight<br>must enter through every space<br>dark wine lazy moon</p><small>tender</small></li>
+<li class="tender"><span class="n">187</span><p>in the lazy sun<br>light sings to every problem<br>soft liquid music</p><small>tender</small></li>
+<li class="tender"><span class="n">188</span><p>sunset liquid moon<br>a strong floral aroma<br>slip into soft song</p><small>tender</small></li>
+<li class="tender"><span class="n">189</span><p>sunset through the room<br>liquid light across warm wine<br>patient heat holds in</p><small>tender</small></li>
+<li class="tender"><span class="n">190</span><p>radiant sunset<br>bright liquid flame on the beach<br>sings into the dark</p><small>tender</small></li>
+<li class="tender"><span class="n">191</span><p>one flower resting<br>quietly forgive the sun<br>here before starlight</p><small>tender</small></li>
+<li class="tender"><span class="n">192</span><p>icy starlight sings<br>the bright moon holds its longing<br>ready for the sun</p><small>tender</small></li>
+<li class="tender"><span class="n">193</span><p>after the sunset<br>starlight holds its warm longing<br>soft light shines through it</p><small>tender</small></li>
+<li class="tender"><span class="n">194</span><p>dark before the moon<br>soft flame with liquid starlight<br>spark of icy heat</p><small>tender</small></li>
+<li class="tender"><span class="n">195</span><p>the sunset burning<br>the bold heat across a beach<br>patient wine waiting</p><small>tender</small></li>
+<li class="tender"><span class="n">196</span><p>the last bright sunset<br>a match left waiting for dark<br>quietly content</p><small>tender</small></li>
+<li class="tender"><span class="n">197</span><p>the moon quietly<br>giving light across the room<br>a soft song resting</p><small>tender</small></li>
+<li class="tender"><span class="n">198</span><p>a sweet aroma<br>burning into the sunset<br>its flower resting</p><small>tender</small></li>
+<li class="tender"><span class="n">199</span><p>after the music<br>beloved light across the wine<br>starlight resting near</p><small>tender</small></li>
+<li class="tender"><span class="n">200</span><p>dark after sunset<br>the full moon shines on a walk<br>every flower sings</p><small>tender</small></li>
+<li class="sensual"><span class="n">201</span><p>icy skin our bed<br>a playful spanking her curve<br>liquid under me</p><small>sensual</small></li>
+<li class="sensual"><span class="n">202</span><p>sweet breakfast in bed<br>my finger caresses skin<br>we ache so hard dear</p><small>sensual</small></li>
+<li class="sensual"><span class="n">203</span><p>a playful spanking<br>firm curve under my finger<br>ache before breakfast</p><small>sensual</small></li>
+<li class="sensual"><span class="n">204</span><p>breakfast in his bed<br>your sweaty arms around me<br>damp skin delicious</p><small>sensual</small></li>
+<li class="sensual"><span class="n">205</span><p>here the damp pillow<br>your sweaty legs delicious<br>we stay inside spent</p><small>sensual</small></li>
+<li class="sensual"><span class="n">206</span><p>breakfast one pillow<br>i taste your edible curve<br>messy sweet fleeting</p><small>sensual</small></li>
+<li class="sensual"><span class="n">207</span><p>a lithe girl breathless<br>the slip of your floral dress<br>down over my skin</p><small>sensual</small></li>
+<li class="sensual"><span class="n">208</span><p>nocturnal pillow<br>her sweaty arms ravish me<br>untried position</p><small>sensual</small></li>
+<li class="sensual"><span class="n">209</span><p>the breakfast affair<br>legs under your floral dress<br>my finger resting</p><small>sensual</small></li>
+<li class="sensual"><span class="n">210</span><p>the lazy beach heat<br>she wants to taste my sweet drink<br>slip under damp dress</p><small>sensual</small></li>
+<li class="sensual"><span class="n">211</span><p>after breakfast wine<br>i ravish your silky lips<br>moist pillow breathless</p><small>sensual</small></li>
+<li class="sensual"><span class="n">212</span><p>the silky pillow<br>her lips achingly open<br>he desires a taste</p><small>sensual</small></li>
+<li class="sensual"><span class="n">213</span><p>icy beach a flame<br>the senses open to you<br>moist kisses slip down</p><small>sensual</small></li>
+<li class="sensual"><span class="n">214</span><p>dinner after wine<br>i taste this sweaty lover<br>too tasty breathless</p><small>sensual</small></li>
+<li class="sensual"><span class="n">215</span><p>messy bed damp air<br>i taste your edible curve<br>radiant woman</p><small>sensual</small></li>
+<li class="sensual"><span class="n">216</span><p>breakfast on the beach<br>your naked legs silky skin<br>edible to me</p><small>sensual</small></li>
+<li class="sensual"><span class="n">217</span><p>her legs over me<br>breathless the right position<br>damp skin a firm squeeze</p><small>sensual</small></li>
+<li class="sensual"><span class="n">218</span><p>touching her lithe curve<br>music hummed across our skin<br>a moist ache inside</p><small>sensual</small></li>
+<li class="sensual"><span class="n">219</span><p>the nocturnal flame<br>your lips tease the naked curve<br>breathless i explore</p><small>sensual</small></li>
+<li class="sensual"><span class="n">220</span><p>the dreamy pillow<br>her hair down your naked chest<br>electric senses</p><small>sensual</small></li>
+<li class="sensual"><span class="n">221</span><p>on her damp pillow<br>a lazy erotic curve<br>kisses for dinner</p><small>sensual</small></li>
+<li class="sensual"><span class="n">222</span><p>chocolate aroma<br>a spanking on her damp skin<br>its curve glistening</p><small>sensual</small></li>
+<li class="sensual"><span class="n">223</span><p>our vacation fling<br>your damp dress across the room<br>lithe electric heat</p><small>sensual</small></li>
+<li class="sensual"><span class="n">224</span><p>hard bitter chocolate<br>before my tongue caresses<br>moist glistening lips</p><small>sensual</small></li>
+<li class="sensual"><span class="n">225</span><p>moist skin on the sheets<br>her legs across me resting<br>so tempting a fling</p><small>sensual</small></li>
+<li class="sensual"><span class="n">226</span><p>our last position<br>her tongue down my naked chest<br>breakfast finally</p><small>sensual</small></li>
+<li class="sensual"><span class="n">227</span><p>after the last wine<br>her tongue holds all my longing<br>we hummed excited</p><small>sensual</small></li>
+<li class="sensual"><span class="n">228</span><p>heat of your lithe legs<br>she desires you achingly<br>your skin electric</p><small>sensual</small></li>
+<li class="sensual"><span class="n">229</span><p>sweaty sheets our heat<br>you squeeze my finger patient<br>kisses on his skin</p><small>sensual</small></li>
+<li class="sensual"><span class="n">230</span><p>nocturnal room skin<br>waiting lips hard with longing<br>caresses burning</p><small>sensual</small></li>
+<li class="sensual"><span class="n">231</span><p>glistening flower<br>your tongue achingly patient<br>taste of bitter wine</p><small>sensual</small></li>
+<li class="sensual"><span class="n">232</span><p>damp sheets after love<br>too spent our legs glistening<br>you on the pillow</p><small>sensual</small></li>
+<li class="sensual"><span class="n">233</span><p>breakfast in our bed<br>the erotic taste of you<br>damp pillow tired eyes</p><small>sensual</small></li>
+<li class="sensual"><span class="n">234</span><p>after breakfast she<br>wants his chest the lazy bed<br>icy air moist skin</p><small>sensual</small></li>
+<li class="sensual"><span class="n">235</span><p>breakfast in the sheets<br>she wants my glistening skin<br>bitter chocolate too</p><small>sensual</small></li>
+<li class="sensual"><span class="n">236</span><p>under the damp sheets<br>your tongue tasty with chocolate<br>achingly breathless</p><small>sensual</small></li>
+<li class="sensual"><span class="n">237</span><p>a damp curve of skin<br>the lover wants her full lips<br>your sweet chocolate drink</p><small>sensual</small></li>
+<li class="sensual"><span class="n">238</span><p>dark bed sweaty skin<br>every spanking her sweet ache<br>music hummed for us</p><small>sensual</small></li>
+<li class="sensual"><span class="n">239</span><p>damp air after dark<br>i ravish your silky curve<br>the glistening bed</p><small>sensual</small></li>
+<li class="sensual"><span class="n">240</span><p>after our affair<br>damp hair across her pillow<br>nocturnal heat spent</p><small>sensual</small></li>
+<li class="romantic"><span class="n">241</span><p>icy beach air sings<br>we alternate looks across<br>longing for her face</p><small>romantic</small></li>
+<li class="romantic"><span class="n">242</span><p>a lazy breakfast<br>the bold boy with silky hair<br>touching my finger</p><small>romantic</small></li>
+<li class="romantic"><span class="n">243</span><p>icy wine our bed<br>her sweet hair over my face<br>i shake knowing you</p><small>romantic</small></li>
+<li class="romantic"><span class="n">244</span><p>icy air i shake<br>longing for your playful face<br>her lips near my heart</p><small>romantic</small></li>
+<li class="romantic"><span class="n">245</span><p>across our pillow<br>her hair a breathless promise<br>longing for return</p><small>romantic</small></li>
+<li class="romantic"><span class="n">246</span><p>the tired parent hummed<br>with her head on the pillow<br>our kisses slip down</p><small>romantic</small></li>
+<li class="romantic"><span class="n">247</span><p>breathless a lover<br>i taste the ache inside you<br>my pain your dear heart</p><small>romantic</small></li>
+<li class="romantic"><span class="n">248</span><p>sweet breakfast in bed<br>she holds my gift with her glance<br>her hair radiant</p><small>romantic</small></li>
+<li class="romantic"><span class="n">249</span><p>you hummed our song there<br>i resting inside strong arms<br>finally no hurt</p><small>romantic</small></li>
+<li class="romantic"><span class="n">250</span><p>floral aroma<br>you hummed as we have the room<br>dreamy eyes open</p><small>romantic</small></li>
+<li class="romantic"><span class="n">251</span><p>your picture holds heat<br>on her silky dress my lips<br>achingly patient</p><small>romantic</small></li>
+<li class="romantic"><span class="n">252</span><p>my sibling right there<br>over breakfast we pretend<br>one spark of yearning</p><small>romantic</small></li>
+<li class="romantic"><span class="n">253</span><p>hair after dinner<br>here she sings our crazy song<br>tired playful kisses</p><small>romantic</small></li>
+<li class="romantic"><span class="n">254</span><p>floral breakfast heat<br>dear my head resting breathless<br>you hummed lots lover</p><small>romantic</small></li>
+<li class="romantic"><span class="n">255</span><p>the groom looks across<br>her radiant floral dress<br>with his breathless smile</p><small>romantic</small></li>
+<li class="romantic"><span class="n">256</span><p>after dinner stay<br>i accept the sweet surprise<br>under icy sheets</p><small>romantic</small></li>
+<li class="romantic"><span class="n">257</span><p>the sweet aroma<br>my lover sings through the pain<br>into every room</p><small>romantic</small></li>
+<li class="romantic"><span class="n">258</span><p>after the dinner<br>your clothes left on my pillow<br>breathless i stay here</p><small>romantic</small></li>
+<li class="romantic"><span class="n">259</span><p>on the icy beach<br>her eyes pretend no yearning<br>his breathless kisses</p><small>romantic</small></li>
+<li class="romantic"><span class="n">260</span><p>our lazy breakfast<br>he sees the heat on my lips<br>crazy for her taste</p><small>romantic</small></li>
+<li class="romantic"><span class="n">261</span><p>under icy sheets<br>patient lips along my chest<br>i turn breathless please</p><small>romantic</small></li>
+<li class="romantic"><span class="n">262</span><p>your messy breakfast<br>she hummed along to music<br>with tired eyes so cute</p><small>romantic</small></li>
+<li class="romantic"><span class="n">263</span><p>breakfast in the sheets<br>he looks across her pillow<br>radiant beauty</p><small>romantic</small></li>
+<li class="romantic"><span class="n">264</span><p>our nocturnal heat<br>you explore my silky hair<br>finally breakfast</p><small>romantic</small></li>
+<li class="romantic"><span class="n">265</span><p>icy light dinner<br>my sibling sings our eyes match<br>kisses waiting here</p><small>romantic</small></li>
+<li class="romantic"><span class="n">266</span><p>the dreamy routine<br>she hummed in the floral dress<br>you join with kisses</p><small>romantic</small></li>
+<li class="romantic"><span class="n">267</span><p>your gift a flower<br>bold aroma through the room<br>my playful heart sings</p><small>romantic</small></li>
+<li class="romantic"><span class="n">268</span><p>resting after wine<br>the boy with silky kisses<br>too breathless to stare</p><small>romantic</small></li>
+<li class="romantic"><span class="n">269</span><p>burning after drink<br>she hummed into his strong arms<br>our choice i stay here</p><small>romantic</small></li>
+<li class="romantic"><span class="n">270</span><p>chocolate aroma<br>kisses on her sensitive<br>head longing for you</p><small>romantic</small></li>
+<li class="romantic"><span class="n">271</span><p>dark wine on her hair<br>you forgive my bitter hurt<br>stay patient lover</p><small>romantic</small></li>
+<li class="romantic"><span class="n">272</span><p>dinner with my friend<br>her finger touching my chest<br>the air electric</p><small>romantic</small></li>
+<li class="romantic"><span class="n">273</span><p>flame on the pillow<br>you have my breathless kisses<br>her hair electric</p><small>romantic</small></li>
+<li class="romantic"><span class="n">274</span><p>bright nocturnal heat<br>your finger slip under sheets<br>a breathless bond too</p><small>romantic</small></li>
+<li class="romantic"><span class="n">275</span><p>nocturnal music<br>a gaze across the pillow<br>our kisses truly</p><small>romantic</small></li>
+<li class="romantic"><span class="n">276</span><p>under icy sheets<br>yearning for every kind glance<br>his heat i needed</p><small>romantic</small></li>
+<li class="romantic"><span class="n">277</span><p>messy bed our arms<br>his breathless lover dreamed of<br>alternate places</p><small>romantic</small></li>
+<li class="romantic"><span class="n">278</span><p>a lazy dinner<br>his firm gaze across my face<br>you sensitive man</p><small>romantic</small></li>
+<li class="romantic"><span class="n">279</span><p>dinner on the beach<br>one couple achingly tired<br>her gaze liquid heat</p><small>romantic</small></li>
+<li class="romantic"><span class="n">280</span><p>after our movie<br>finger in my silky hair<br>couple held breathless</p><small>romantic</small></li>
+<li class="romantic"><span class="n">281</span><p>lazy breakfast heat<br>she takes my finger to taste<br>beach air across sheets</p><small>romantic</small></li>
+<li class="romantic"><span class="n">282</span><p>dinner left behind<br>she sees the one thing he holds<br>lips open breathless</p><small>romantic</small></li>
+<li class="romantic"><span class="n">283</span><p>after our movie<br>a lover takes me along<br>breathless silky sheets</p><small>romantic</small></li>
+<li class="romantic"><span class="n">284</span><p>light on the pillow<br>quietly you turn to me<br>please my sweet lover</p><small>romantic</small></li>
+<li class="romantic"><span class="n">285</span><p>inside the dark room<br>my lover holds your picture<br>achingly bright eyes</p><small>romantic</small></li>
+<li class="romantic"><span class="n">286</span><p>the last wine untried<br>your wise eyes never resting<br>the girl held my glance</p><small>romantic</small></li>
+<li class="romantic"><span class="n">287</span><p>beach after dinner<br>we shouted through the sweet heat<br>your hair near my face</p><small>romantic</small></li>
+<li class="romantic"><span class="n">288</span><p>floral aroma<br>i dreamed of my partner near<br>a spark on her lips</p><small>romantic</small></li>
+<li class="romantic"><span class="n">289</span><p>after the music<br>my partner held a finger<br>your lips electric</p><small>romantic</small></li>
+<li class="romantic"><span class="n">290</span><p>a lazy breakfast<br>her humor soars through the dark<br>wine kisses my skin</p><small>romantic</small></li>
+<li class="romantic"><span class="n">291</span><p>my lazy finger<br>across her sheets expecting<br>she a parent sings</p><small>romantic</small></li>
+<li class="romantic"><span class="n">292</span><p>after the dinner<br>her gaze resting near my chest<br>the heat of being</p><small>romantic</small></li>
+<li class="romantic"><span class="n">293</span><p>the groom quietly<br>hummed into my silky skin<br>dinner behind us</p><small>romantic</small></li>
+<li class="romantic"><span class="n">294</span><p>beach after dinner<br>quietly the woman looks<br>accept my sweet gaze</p><small>romantic</small></li>
+<li class="romantic"><span class="n">295</span><p>nocturnal kisses<br>your hair across my pillow<br>a parent waiting</p><small>romantic</small></li>
+<li class="romantic"><span class="n">296</span><p>your icy pillow<br>the difference between us<br>with that fleeting glance</p><small>romantic</small></li>
+<li class="romantic"><span class="n">297</span><p>light across the sheets<br>she sees my poem resting<br>under our pillow</p><small>romantic</small></li>
+<li class="romantic"><span class="n">298</span><p>beach after dinner<br>she hummed her song for comfort<br>i stay my eyes bright</p><small>romantic</small></li>
+<li class="romantic"><span class="n">299</span><p>the groom sees her dress<br>radiant in the last heat<br>his finger burning</p><small>romantic</small></li>
+<li class="romantic"><span class="n">300</span><p>the nocturnal air<br>you held me powerfully<br>open eyes burning</p><small>romantic</small></li>
+<li class="tender"><span class="n">301</span><p>dark air the flower<br>waiting for light finally<br>to open sweet choice</p><small>tender</small></li>
+<li class="tender"><span class="n">302</span><p>floral air soars up<br>the beach sees lots before dark<br>fleeting song full heart</p><small>tender</small></li>
+<li class="tender"><span class="n">303</span><p>light on the flower<br>needed no spark to return<br>song inside its heart</p><small>tender</small></li>
+<li class="tender"><span class="n">304</span><p>the icy beach air<br>floral aroma soars up<br>through its neat routine</p><small>tender</small></li>
+<li class="tender"><span class="n">305</span><p>song before breakfast<br>one soul quietly yearning<br>into icy space</p><small>tender</small></li>
+<li class="tender"><span class="n">306</span><p>the crazy music<br>quietly soars into space<br>icy wine held up</p><small>tender</small></li>
+<li class="tender"><span class="n">307</span><p>after the beach song<br>its spark shouted into flame<br>there achingly bright</p><small>tender</small></li>
+<li class="tender"><span class="n">308</span><p>the bright aroma<br>of icy wine soars inside<br>kind liquid promise</p><small>tender</small></li>
+<li class="tender"><span class="n">309</span><p>floral heat resting<br>patient air sings over home<br>wise as any song</p><small>tender</small></li>
+<li class="tender"><span class="n">310</span><p>after the last heat<br>what difference one song holds<br>its sweet floral air</p><small>tender</small></li>
+<li class="tender"><span class="n">311</span><p>nocturnal flower<br>resting in a liquid bond<br>one spark of comfort</p><small>tender</small></li>
+<li class="tender"><span class="n">312</span><p>lazy light ran down<br>over the messy flower<br>finally content</p><small>tender</small></li>
+<li class="tender"><span class="n">313</span><p>patient icy beach<br>its light so achingly kind<br>gift of resting flame</p><small>tender</small></li>
+<li class="tender"><span class="n">314</span><p>quietly the flame<br>holds a strong care for the home<br>longing to return</p><small>tender</small></li>
+<li class="tender"><span class="n">315</span><p>the icy music<br>of a bitter pain inside<br>waiting to return</p><small>tender</small></li>
+<li class="tender"><span class="n">316</span><p>playful liquid flame<br>resting the relationship<br>held inside it shines</p><small>tender</small></li>
+<li class="tender"><span class="n">317</span><p>finally open<br>the flower giving its song<br>to radiant air</p><small>tender</small></li>
+<li class="tender"><span class="n">318</span><p>the icy flower<br>must pretend its aroma<br>a spark of yearning</p><small>tender</small></li>
+<li class="tender"><span class="n">319</span><p>this picture resting<br>inside the liquid dark wine<br>song soars up fleeting</p><small>tender</small></li>
+<li class="tender"><span class="n">320</span><p>nocturnal flower<br>quietly hummed through the room<br>an electric crush</p><small>tender</small></li>
+<li class="tender"><span class="n">321</span><p>icy air bright sun<br>alternate after breakfast<br>its patient song soars</p><small>tender</small></li>
+<li class="tender"><span class="n">322</span><p>the lazy walk home<br>chocolate aroma inside<br>finally comfort</p><small>tender</small></li>
+<li class="tender"><span class="n">323</span><p>a bright aroma<br>over the burning chocolate<br>please sweet thing slip down</p><small>tender</small></li>
+<li class="tender"><span class="n">324</span><p>a flower holds lots<br>electric beauty so full<br>song inside its spark</p><small>tender</small></li>
+<li class="tender"><span class="n">325</span><p>a flower waiting<br>through icy space expecting<br>have patient spirit</p><small>tender</small></li>
+<li class="tender"><span class="n">326</span><p>the icy flower<br>left to shake its liquid song<br>near the burning flame</p><small>tender</small></li>
+<li class="tender"><span class="n">327</span><p>floral aroma<br>ran into an open room<br>to explore its space</p><small>tender</small></li>
+<li class="tender"><span class="n">328</span><p>floral aroma<br>enter the patient flower<br>so full of longing</p><small>tender</small></li>
+<li class="tender"><span class="n">329</span><p>dark wine on the beach<br>light sings across every soul<br>this patient sweet spark</p><small>tender</small></li>
+<li class="tender"><span class="n">330</span><p>beach before breakfast<br>what shouted there all happy<br>a strong fleeting spark</p><small>tender</small></li>
+<li class="tender"><span class="n">331</span><p>the nocturnal air<br>one flower waiting for sun<br>promise of music</p><small>tender</small></li>
+<li class="tender"><span class="n">332</span><p>after the last heat<br>quietly being open<br>its floral heart sings</p><small>tender</small></li>
+<li class="tender"><span class="n">333</span><p>on the open beach<br>its radiant spirit soars<br>quietly being</p><small>tender</small></li>
+<li class="tender"><span class="n">334</span><p>a floral flame neat<br>burning down so achingly<br>content to go on</p><small>tender</small></li>
+<li class="tender"><span class="n">335</span><p>the radiant beach<br>inside its song all longing<br>strong bond finally</p><small>tender</small></li>
+<li class="tender"><span class="n">336</span><p>resting in music<br>every flower must accept<br>its untried spirit</p><small>tender</small></li>
+<li class="tender"><span class="n">337</span><p>the patient places<br>waiting for the flame to turn<br>radiant flower</p><small>tender</small></li>
+<li class="tender"><span class="n">338</span><p>a lazy flame soars<br>sensitive air before dark<br>its heart resting there</p><small>tender</small></li>
+<li class="tender"><span class="n">339</span><p>nocturnal flower<br>enter its full aroma<br>before the last song</p><small>tender</small></li>
+<li class="tender"><span class="n">340</span><p>flower after pain<br>bright sun shines through every ache<br>open sensitive</p><small>tender</small></li>
+<li class="tender"><span class="n">341</span><p>one match the bright flame<br>held over the bitter wine<br>content finally</p><small>tender</small></li>
+<li class="tender"><span class="n">342</span><p>beach after dinner<br>a cute flame inside the wine<br>achingly content</p><small>tender</small></li>
+<li class="tender"><span class="n">343</span><p>on the icy beach<br>every fleeting poem sings<br>soars to open space</p><small>tender</small></li>
+<li class="tender"><span class="n">344</span><p>this icy music<br>the radiant flame shines through<br>alternate places</p><small>tender</small></li>
+<li class="tender"><span class="n">345</span><p>radiant flower<br>the fleeting gift of the flame<br>spark soars up through space</p><small>tender</small></li>
+<li class="tender"><span class="n">346</span><p>all the lazy heat<br>a patient flame giving space<br>to the open soul</p><small>tender</small></li>
+<li class="tender"><span class="n">347</span><p>dark beach finally<br>sun soars up through liquid air<br>with its needed flame</p><small>tender</small></li>
+<li class="tender"><span class="n">348</span><p>nocturnal music<br>sings through the open places<br>to ruffle the heat</p><small>tender</small></li>
+<li class="tender"><span class="n">349</span><p>the nocturnal song<br>hummed through those open places<br>heat finally free</p><small>tender</small></li>
+<li class="tender"><span class="n">350</span><p>a lazy spark sings<br>the hurt behind the sweet flame<br>full of its music</p><small>tender</small></li>
+<li class="tender"><span class="n">351</span><p>the liquid music<br>explore those untried places<br>fleeting aroma</p><small>tender</small></li>
+<li class="tender"><span class="n">352</span><p>liquid light through clothes<br>the tired room holds its sweet ache<br>before the flower</p><small>tender</small></li>
+<li class="tender"><span class="n">353</span><p>quietly the flame<br>holds its relationship to<br>every aroma</p><small>tender</small></li>
+<li class="tender"><span class="n">354</span><p>radiant light soars<br>along the dreamy music<br>every choice return</p><small>tender</small></li>
+<li class="tender"><span class="n">355</span><p>the radiant song<br>sings truly in every space<br>its heart left burning</p><small>tender</small></li>
+<li class="tender"><span class="n">356</span><p>the radiant sun<br>shines on its resting places<br>content to have light</p><small>tender</small></li>
+<li class="tender"><span class="n">357</span><p>the match takes its flame<br>fleeting spirit burning down<br>so full of beauty</p><small>tender</small></li>
+<li class="tender"><span class="n">358</span><p>the neat dinner wine<br>one flower resting open<br>song across warm space</p><small>tender</small></li>
+<li class="tender"><span class="n">359</span><p>on the icy beach<br>the song soars powerfully<br>into dark music</p><small>tender</small></li>
+<li class="tender"><span class="n">360</span><p>the wise flower sings<br>across the open places<br>sweet as liquid song</p><small>tender</small></li>
+<li class="tender"><span class="n">361</span><p>flame holds its passion<br>burning over every song<br>bright patient so sweet</p><small>tender</small></li>
+<li class="tender"><span class="n">362</span><p>bright liquid beauty<br>its lazy humor resting<br>before a surprise</p><small>tender</small></li>
+<li class="tender"><span class="n">363</span><p>a floral picture<br>one flame burning across it<br>liquid as longing</p><small>tender</small></li>
+<li class="tender"><span class="n">364</span><p>the breakfast routine<br>liquid flame shines through the air<br>full of kind music</p><small>tender</small></li>
+<li class="tender"><span class="n">365</span><p>the patient walk home<br>across the floral places<br>comfort holds its ache</p><small>tender</small></li>
+<li class="tender"><span class="n">366</span><p>patient icy air<br>quietly holds its problem<br>longing to return</p><small>tender</small></li>
+<li class="tender"><span class="n">367</span><p>the warm sun resting<br>on every flower able<br>to enter its dark</p><small>tender</small></li>
+<li class="tender"><span class="n">368</span><p>full light on the beach<br>so lazy wine holds its heat<br>longing knowing ache</p><small>tender</small></li>
+<li class="tender"><span class="n">369</span><p>nocturnal flower<br>achingly open to care<br>liquid aroma</p><small>tender</small></li>
+<li class="tender"><span class="n">370</span><p>dreamy open lots<br>one flower resting under<br>the radiant flame</p><small>tender</small></li>
+<li class="tender"><span class="n">371</span><p>a flower resting<br>crush its bitter aroma<br>into dreamy space</p><small>tender</small></li>
+<li class="tender"><span class="n">372</span><p>bitter aroma<br>the difference near the flame<br>spirit soars along</p><small>tender</small></li>
+<li class="tender"><span class="n">373</span><p>dreamy over home<br>patient flower please accept<br>the bitter last flame</p><small>tender</small></li>
+<li class="tender"><span class="n">374</span><p>the radiant point<br>behind the flower music<br>heart full of yearning</p><small>tender</small></li>
+<li class="tender"><span class="n">375</span><p>a lazy beach shines<br>the patient promise of wine<br>after the last flame</p><small>tender</small></li>
+<li class="tender"><span class="n">376</span><p>the nocturnal light<br>shines on the liquid chocolate<br>excited spark soars</p><small>tender</small></li>
+<li class="tender"><span class="n">377</span><p>before the bright sun<br>icy air holds quietly<br>a favorite taste</p><small>tender</small></li>
+<li class="tender"><span class="n">378</span><p>the crazy music<br>soars over the burning flame<br>stay playful spirit</p><small>tender</small></li>
+<li class="tender"><span class="n">379</span><p>under the bright heat<br>floral eyes stare up waiting<br>its radiant gift</p><small>tender</small></li>
+<li class="tender"><span class="n">380</span><p>bitter aroma<br>through the dark a song of hurt<br>quietly soars up</p><small>tender</small></li>
+<li class="tender"><span class="n">381</span><p>bitter heat forgive<br>the dark room sings quietly<br>after every song</p><small>tender</small></li>
+<li class="tender"><span class="n">382</span><p>messy breakfast room<br>dreamy floral clothes waiting<br>strong bitter chocolate</p><small>tender</small></li>
+<li class="tender"><span class="n">383</span><p>the aroma of<br>bitter chocolate radiant<br>bold electric thing</p><small>tender</small></li>
+<li class="tender"><span class="n">384</span><p>bitter aroma<br>the liquid chocolate must join<br>a floral spirit</p><small>tender</small></li>
+<li class="tender"><span class="n">385</span><p>lazy breakfast light<br>the sun shines through dreamy wine<br>too sweet to pretend</p><small>tender</small></li>
+<li class="tender"><span class="n">386</span><p>a sweet aroma<br>lazy music its warm bond<br>fleeting as before</p><small>tender</small></li>
+<li class="tender"><span class="n">387</span><p>finally shouted<br>its floral spark into air<br>sweet patient content</p><small>tender</small></li>
+<li class="tender"><span class="n">388</span><p>nocturnal music<br>soars over floral places<br>the liquid ruffle</p><small>tender</small></li>
+<li class="tender"><span class="n">389</span><p>floral aroma<br>sings across the open beach<br>the last cute surprise</p><small>tender</small></li>
+<li class="tender"><span class="n">390</span><p>patient flower holds<br>a radiant flame inside<br>care for every soul</p><small>tender</small></li>
+<li class="tender"><span class="n">391</span><p>electric music<br>a spark ran free across all<br>its resting places</p><small>tender</small></li>
+<li class="tender"><span class="n">392</span><p>floral aroma<br>hummed over the patient soul<br>please radiant heart</p><small>tender</small></li>
+<li class="tender"><span class="n">393</span><p>floral aroma<br>the full soul of being sings<br>achingly patient</p><small>tender</small></li>
+<li class="tender"><span class="n">394</span><p>all those floral clothes<br>achingly open so bold<br>the spirit shines through</p><small>tender</small></li>
+<li class="tender"><span class="n">395</span><p>last nocturnal flame<br>a song hummed into the heart<br>truly radiant</p><small>tender</small></li>
+<li class="tender"><span class="n">396</span><p>icy light on wine<br>the floral aroma soars<br>lots to taste waiting</p><small>tender</small></li>
+<li class="tender"><span class="n">397</span><p>bright air the flower<br>waiting for its needed light<br>promise never near</p><small>tender</small></li>
+<li class="tender"><span class="n">398</span><p>warm air breakfast sun<br>music of playful humor<br>the beach hummed along</p><small>tender</small></li>
+<li class="tender"><span class="n">399</span><p>shake the strong spirit<br>across the dreamy places<br>with electric heart</p><small>tender</small></li>
+<li class="tender"><span class="n">400</span><p>icy aroma<br>a patient spark shines truly<br>on bitter chocolate</p><small>tender</small></li>
+<li class="tender"><span class="n">401</span><p>quietly the spark<br>in the floral aroma<br>its bond of warm heat</p><small>tender</small></li>
+<li class="tender"><span class="n">402</span><p>a radiant flame<br>giving its spark to the dark<br>patient burning down</p><small>tender</small></li>
+<li class="tender"><span class="n">403</span><p>after the movie<br>dark room with a patient flame<br>longing to return</p><small>tender</small></li>
+<li class="tender"><span class="n">404</span><p>in the icy dark<br>patient spirit accept this<br>floral aroma</p><small>tender</small></li>
+<li class="tender"><span class="n">405</span><p>the open flower<br>the sun must have hummed along<br>with its aroma</p><small>tender</small></li>
+<li class="tender"><span class="n">406</span><p>the last sun shines through<br>open places have beauty<br>fleeting floral sweet</p><small>tender</small></li>
+<li class="tender"><span class="n">407</span><p>the bitter last flame<br>quietly forgive its heat<br>music soars up free</p><small>tender</small></li>
+<li class="tender"><span class="n">408</span><p>bright heat on the beach<br>pain burning so quietly<br>dreamy liquid soul</p><small>tender</small></li>
+<li class="tender"><span class="n">409</span><p>nocturnal music<br>soars to the point of its ache<br>achingly fleeting</p><small>tender</small></li>
+<li class="tender"><span class="n">410</span><p>the warm floral room<br>stare of the radiant wine<br>finally resting</p><small>tender</small></li>
+<li class="tender"><span class="n">411</span><p>nocturnal wine shines<br>a radiant difference<br>after the breakfast</p><small>tender</small></li>
+<li class="tender"><span class="n">412</span><p>any untried choice<br>shines through those dreamy places<br>after its last song</p><small>tender</small></li>
+<li class="tender"><span class="n">413</span><p>the picture resting<br>in its chocolate aroma<br>last song untried heart</p><small>tender</small></li>
+<li class="tender"><span class="n">414</span><p>the electric air<br>what problem for the flower<br>patient ready strong</p><small>tender</small></li>
+<li class="tender"><span class="n">415</span><p>under icy air<br>every bitter flower holds<br>an alternate face</p><small>tender</small></li>
+<li class="tender"><span class="n">416</span><p>a happy flame shines<br>across the open breakfast<br>here too so fleeting</p><small>tender</small></li>
+<li class="tender"><span class="n">417</span><p>the warm aroma<br>resting over every hurt<br>of bitter chocolate</p><small>tender</small></li>
+<li class="tender"><span class="n">418</span><p>after the burning<br>light soars across its fleeting<br>wise radiant soul</p><small>tender</small></li>
+<li class="tender"><span class="n">419</span><p>over the bright beach<br>a radiant liquid went<br>into the open</p><small>tender</small></li>
+<li class="tender"><span class="n">420</span><p>the bitter chocolate<br>breakfast a lazy routine<br>bold comfort of home</p><small>tender</small></li>
+<li class="tender"><span class="n">421</span><p>the liquid music<br>held in the sweet yearning ache<br>able to return</p><small>tender</small></li>
+<li class="tender"><span class="n">422</span><p>floral aroma<br>music with playful humor<br>before the sweet ache</p><small>tender</small></li>
+<li class="tender"><span class="n">423</span><p>the nocturnal beach<br>music longing to explore<br>a dark open heart</p><small>tender</small></li>
+<li class="tender"><span class="n">424</span><p>the sun shines on wine<br>a soft dark liquid resting<br>crush no pain it sings</p><small>tender</small></li>
+<li class="tender"><span class="n">425</span><p>sun across the wine<br>its liquid relationship<br>resting not burning</p><small>tender</small></li>
+<li class="tender"><span class="n">426</span><p>the warm floral heat<br>light went quietly across<br>every knowing soul</p><small>tender</small></li>
+<li class="tender"><span class="n">427</span><p>bright electric spark<br>song shouted across the room<br>warm before breakfast</p><small>tender</small></li>
+<li class="tender"><span class="n">428</span><p>in icy places<br>a floral aroma dreamed<br>finally open</p><small>tender</small></li>
+<li class="tender"><span class="n">429</span><p>excited spark soars<br>over the liquid music<br>the open flame sings</p><small>tender</small></li>
+<li class="tender"><span class="n">430</span><p>after the music<br>excited the flame soars up<br>over the breakfast</p><small>tender</small></li>
+<li class="tender"><span class="n">431</span><p>favorite places<br>music across the breakfast<br>radiant routine</p><small>tender</small></li>
+<li class="tender"><span class="n">432</span><p>favorite places<br>the lazy music soars up<br>strong bitter chocolate</p><small>tender</small></li>
+<li class="tender"><span class="n">433</span><p>crazy floral dress<br>across a lazy breakfast<br>the taste of chocolate</p><small>tender</small></li>
+<li class="tender"><span class="n">434</span><p>this icy starlight<br>one lazy flower must shake<br>quietly soft air</p><small>tender</small></li>
+<li class="tender"><span class="n">435</span><p>after dinner walk<br>every room hummed with longing<br>patient radiant</p><small>tender</small></li>
+<li class="tender"><span class="n">436</span><p>here the open beach<br>nocturnal song hummed along<br>expecting breakfast</p><small>tender</small></li>
+<li class="tender"><span class="n">437</span><p>walk along the beach<br>bright heat over every space<br>its last fleeting song</p><small>tender</small></li>
+<li class="tender"><span class="n">438</span><p>floral aroma<br>inside the open poem<br>ruffle a longing</p><small>tender</small></li>
+<li class="tender"><span class="n">439</span><p>liquid passion soars<br>the radiant longing sings<br>through every kind soul</p><small>tender</small></li>
+<li class="tender"><span class="n">440</span><p>the one untried thing<br>burning through the open space<br>dreamy soul stay here</p><small>tender</small></li>
+<li class="tender"><span class="n">441</span><p>dreamy floral room<br>its open spirit waiting<br>too strong to pretend</p><small>tender</small></li>
+<li class="tender"><span class="n">442</span><p>a neat floral dress<br>left after the vacation<br>its spirit sings too</p><small>tender</small></li>
+<li class="tender"><span class="n">443</span><p>after dinner light<br>takes a burning glance across<br>one floral promise</p><small>tender</small></li>
+<li class="tender"><span class="n">444</span><p>nocturnal flower<br>in full dark its liquid heart<br>a problem resting</p><small>tender</small></li>
+<li class="tender"><span class="n">445</span><p>a lazy breakfast<br>sun shines through the bitter wine<br>alternate places</p><small>tender</small></li>
+<li class="tender"><span class="n">446</span><p>sun on the flower<br>its soft aroma a gift<br>for every neat room</p><small>tender</small></li>
+<li class="tender"><span class="n">447</span><p>near its icy stare<br>the fleeting liquid flame shines<br>so achingly sweet</p><small>tender</small></li>
+<li class="tender"><span class="n">448</span><p>soft liquid starlight<br>finally ready to join<br>those untried places</p><small>tender</small></li>
+<li class="tender"><span class="n">449</span><p>under starlight heat<br>a fleeting bond its sweet spark<br>soars up finally</p><small>tender</small></li>
+<li class="tender"><span class="n">450</span><p>the sweet floral heat<br>the chocolate went liquid right<br>down to its longing</p><small>tender</small></li>
+<li class="tender"><span class="n">451</span><p>the crazy air sings<br>electric before the spark<br>finally it soars</p><small>tender</small></li>
+<li class="tender"><span class="n">452</span><p>the radiant light<br>hummed across floral places<br>not able to stay</p><small>tender</small></li>
+<li class="tender"><span class="n">453</span><p>dear radiant spark<br>a warm heart sings quietly<br>behind every ache</p><small>tender</small></li>
+<li class="tender"><span class="n">454</span><p>floral aroma<br>every song hummed into light<br>join it fleeting flame</p><small>tender</small></li>
+<li class="tender"><span class="n">455</span><p>the nocturnal beach<br>air enter so quietly<br>full of floral light</p><small>tender</small></li>
+<li class="tender"><span class="n">456</span><p>the dark wine resting<br>quietly one bitter choice<br>music left behind</p><small>tender</small></li>
+<li class="tender"><span class="n">457</span><p>after the burning<br>a patient spirit holds firm<br>its bright music hummed</p><small>tender</small></li>
+<li class="tender"><span class="n">458</span><p>icy breakfast drink<br>under a cute floral face<br>so achingly bright</p><small>tender</small></li>
+<li class="tender"><span class="n">459</span><p>in fleeting places<br>the heart sings powerfully<br>burning never tired</p><small>tender</small></li>
+<li class="tender"><span class="n">460</span><p>taste of floral crush<br>waiting the soul hummed along<br>finally open</p><small>tender</small></li>
+<li class="tender"><span class="n">461</span><p>the liquid heart soars<br>inside radiant places<br>a spirit shouted</p><small>tender</small></li>
+<li class="tender"><span class="n">462</span><p>the music soars up<br>through the lazy floral space<br>all so truly full</p><small>tender</small></li>
+<li class="tender"><span class="n">463</span><p>across the warm room<br>a flame giving its bright song<br>wine resting content</p><small>tender</small></li>
+<li class="tender"><span class="n">464</span><p>nocturnal starlight<br>the patient relationship<br>behind icy air</p><small>tender</small></li>
+<li class="tender"><span class="n">465</span><p>soft before the dark<br>floral spirit sings right through<br>all places waiting</p><small>tender</small></li>
+<li class="tender"><span class="n">466</span><p>warm sun after dark<br>holds the difference in its<br>floral aroma</p><small>tender</small></li>
+<li class="tender"><span class="n">467</span><p>sweet flower its heart<br>achingly burning inside<br>hurt fleeting as spark</p><small>tender</small></li>
+<li class="tender"><span class="n">468</span><p>the warm lazy sun<br>across a picture waiting<br>its happy return</p><small>tender</small></li>
+<li class="tender"><span class="n">469</span><p>fleeting beauty shines<br>radiant before breakfast<br>forgive all the pain</p><small>tender</small></li>
+<li class="tender"><span class="n">470</span><p>one spark soars across<br>burning over every beach<br>its last fleeting point</p><small>tender</small></li>
+<li class="tender"><span class="n">471</span><p>icy beach starlight<br>passion shines along the air<br>its spark held inside</p><small>tender</small></li>
+<li class="tender"><span class="n">472</span><p>please fleeting beauty<br>open into its burning<br>radiant as dreamed</p><small>tender</small></li>
+<li class="tender"><span class="n">473</span><p>fleeting light through clothes<br>across the radiant heat<br>song finally home</p><small>tender</small></li>
+<li class="tender"><span class="n">474</span><p>the nocturnal flame<br>held inside a wise flower<br>shines over this room</p><small>tender</small></li>
+<li class="tender"><span class="n">475</span><p>after the bright heat<br>comfort for the sensitive<br>soul one liquid drink</p><small>tender</small></li>
+<li class="tender"><span class="n">476</span><p>wine after dinner<br>the open room sings with care<br>chocolate aroma</p><small>tender</small></li>
+<li class="tender"><span class="n">477</span><p>the sweet aroma<br>liquid spirit sings along<br>pretend no routine</p><small>tender</small></li>
+<li class="tender"><span class="n">478</span><p>a liquid spark soars<br>inside the patient being<br>but not quietly</p><small>tender</small></li>
+<li class="tender"><span class="n">479</span><p>the lazy movie<br>hummed over liquid chocolate<br>one match burning down</p><small>tender</small></li>
+<li class="tender"><span class="n">480</span><p>soft music resting<br>one last spark takes over all<br>burning into space</p><small>tender</small></li>
+<li class="tender"><span class="n">481</span><p>dreamy breakfast room<br>radiant liquid chocolate<br>longing to shake up</p><small>tender</small></li>
+<li class="tender"><span class="n">482</span><p>a taste of chocolate<br>the bitter spirit ran down<br>patient fleeting strong</p><small>tender</small></li>
+<li class="tender"><span class="n">483</span><p>full liquid chocolate<br>the room hummed after dinner<br>ruffle every gift</p><small>tender</small></li>
+<li class="tender"><span class="n">484</span><p>the nocturnal space<br>a soft song soars across it<br>accept its longing</p><small>tender</small></li>
+<li class="tender"><span class="n">485</span><p>icy moon shines down<br>a floral poem waiting<br>achingly sweet heat</p><small>tender</small></li>
+<li class="tender"><span class="n">486</span><p>icy sunset air<br>flower knowing its last taste<br>sweet as wine the moon</p><small>tender</small></li>
+<li class="tender"><span class="n">487</span><p>after the warm dark<br>bright sun shines along the beach<br>its flame not needed</p><small>tender</small></li>
+<li class="tender"><span class="n">488</span><p>one match the dark room<br>a bright flame soars with yearning<br>starlight last to go</p><small>tender</small></li>
+<li class="tender"><span class="n">489</span><p>quietly the heart<br>holds its taste of bitter care<br>dreamy never free</p><small>tender</small></li>
+<li class="tender"><span class="n">490</span><p>dear radiant thing<br>open over those places<br>go down to comfort</p><small>tender</small></li>
+<li class="tender"><span class="n">491</span><p>bitter breakfast room<br>a spark shines through all longing<br>forgive dreamy soul</p><small>tender</small></li>
+<li class="tender"><span class="n">492</span><p>the nocturnal song<br>went down into the sunset<br>forgive every hurt</p><small>tender</small></li>
+<li class="tender"><span class="n">493</span><p>the warm sunset hummed<br>sensitive as liquid heat<br>longing for a song</p><small>tender</small></li>
+<li class="tender"><span class="n">494</span><p>the last light resting<br>open expecting a spark<br>it soars burning warm</p><small>tender</small></li>
+<li class="tender"><span class="n">495</span><p>sun behind the wine<br>the liquid quietly hummed<br>soft cute electric</p><small>tender</small></li>
+<li class="tender"><span class="n">496</span><p>liquid starlight soars<br>soft floral aroma holds<br>a burning passion</p><small>tender</small></li>
+<li class="tender"><span class="n">497</span><p>chocolate aroma<br>its playful humor shines through<br>lazy beach starlight</p><small>tender</small></li>
+<li class="tender"><span class="n">498</span><p>lazy dreamy air<br>explore its many places<br>into liquid light</p><small>tender</small></li>
+<li class="tender"><span class="n">499</span><p>electric flower<br>spirit sings powerfully<br>inside the strong heart</p><small>tender</small></li>
+<li class="tender"><span class="n">500</span><p>spark before breakfast<br>the liquid humor shines on<br>this sensitive thing</p><small>tender</small></li>
+  </ol>
+</main>
+<script>
+  for (const b of document.querySelectorAll("nav button")) b.onclick = () => {
+    document.body.dataset.mood = b.dataset.mood;
+    for (const o of document.querySelectorAll("nav button")) o.setAttribute("aria-pressed", String(o === b));
+  };
+</script>
+</html>
