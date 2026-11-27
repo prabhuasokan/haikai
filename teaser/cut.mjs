@@ -18,7 +18,6 @@ const FILES = {
   lift: join(WEB, "sounds/lift-1.mp3"),
   explode: join(WEB, "sounds/explode-1.mp3"),
   storm: join(WEB, "sounds-src/storm.mp3"),
-  bed: join(WEB, "sounds-src/bed.mp3"),
 };
 
 // Every sound to place: [file, start seconds, gain, playback rate].
@@ -36,11 +35,9 @@ events.forEach(([file, at, gain, rate], i) => {
   const r = rate * jitter;
   filters.push(`[${i + 1}:a]aresample=44100,asetrate=${Math.round(44100 * r)},aresample=44100,volume=${(gain * (2 - jitter)).toFixed(2)},adelay=${Math.round(at * 1000)}|${Math.round(at * 1000)}[e${i}]`);
 });
-// The ambient bed runs under everything, quiet at first, fading out at the end.
-const bed = events.length + 1;   // input 0 is the frames
-inputs.push("-i", FILES.bed);
-filters.push(`[${bed}:a]aresample=44100,volume=0.42,afade=t=in:st=0:d=1.8,afade=t=out:st=${(seconds - 2.6).toFixed(2)}:d=2.4[bed]`);
-filters.push(`${events.map((_, i) => `[e${i}]`).join("")}[bed]amix=inputs=${events.length + 1}:normalize=0,alimiter=limit=0.89,atrim=0:${seconds.toFixed(3)}[mix]`);
+// No music: only the cubes themselves. A silent track sets the full length.
+filters.push(`anullsrc=r=44100:cl=stereo,atrim=0:${seconds.toFixed(3)}[quiet]`);
+filters.push(`[quiet]${events.map((_, i) => `[e${i}]`).join("")}amix=inputs=${events.length + 1}:normalize=0,alimiter=limit=0.89,atrim=0:${seconds.toFixed(3)}[mix]`);
 
 execFileSync("ffmpeg", [
   "-y", "-loglevel", "error",
