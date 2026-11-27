@@ -998,8 +998,10 @@ function shuffle() {
   spin.y += Math.random() - 0.5;
   idleTime = 0;
   buzz(12);
+  // The cubes are in motion for about 0.9 s and busiest half-way; the recording
+  // is cut to match, with a few last clacks as the block closes up.
   sound.play("shuffle", { gain: 1, vary: 0.06 });
-  sound.patter(10, { delay: 0.25, spread: 0.7, gain: 0.35 });   // the last few settling
+  sound.patter(5, { delay: 0.5, spread: 0.3, gain: 0.3 });
 }
 
 /** Blow the lattice apart, or draw it back together. */
@@ -1028,8 +1030,10 @@ function toggleExplode() {
   if (exploded) {
     sound.play("explode", { gain: 1, vary: 0.05 });
   } else {
-    sound.play("gather", { gain: 1, vary: 0.05 });
-    sound.patter(14, { delay: 0.2, spread: 0.55, gain: 0.4 });   // cubes meeting as the block closes
+    // The block closes in about half a second: a run of clacks as the cubes
+    // arrive, then one firm knock as the last of them seat.
+    sound.patter(12, { delay: 0.1, spread: 0.3, gain: 0.4 });
+    sound.play("gather", { delay: 0.42, gain: 1, vary: 0.05 });
   }
   explodeButton.classList.toggle("on", exploded);
   explodeButton.setAttribute("aria-label", exploded ? "Reassemble the block" : "Explode the block");
