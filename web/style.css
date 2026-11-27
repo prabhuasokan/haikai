@@ -89,6 +89,29 @@ header p {
 }
 #about-button:active { transform: scale(0.94); }
 
+/* Beside the question mark: sound on or off. */
+#sound {
+  position: absolute;
+  top: max(calc(env(safe-area-inset-top) + 10px), 3.6dvh);
+  left: 66px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(var(--ivory) / 0.22);
+  border-radius: 50%;
+  background: rgb(var(--ivory) / 0.06);
+  color: rgb(var(--ivory) / 0.85);
+  cursor: pointer;
+  transition: background 0.25s, transform 0.12s, color 0.25s;
+}
+#sound:active { transform: scale(0.94); }
+#sound svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#sound .slash { display: none; }
+#sound.off { color: rgb(var(--ivory) / 0.45); }
+#sound.off .waves { display: none; }
+#sound.off .slash { display: inline; }
+
 /* The about panel: a quiet page laid over everything. */
 #about {
   position: fixed;

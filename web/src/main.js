@@ -4,6 +4,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { cubeFaces, isPrompt, syllables } from "./words.js";
 import { compose as composeHaiku, TARGETS } from "./composer.js";
 import { nextFromLibrary } from "./library.js";
+import * as sound from "./sound.js";
 
 // ---------------------------------------------------------------- constants
 
@@ -377,6 +378,8 @@ function fitReading() {
 }
 
 const buzz = (ms) => navigator.vibrate?.(ms);
+/** Stereo position, -1 to 1, of a spot on a haiku line. */
+const panOf = (x) => Math.max(-0.7, Math.min(0.7, x / view.playHalfW));
 
 let reading = "", readingFor = "", unfolding = false;
 
@@ -733,6 +736,7 @@ function focusCube(index, face) {
   cube.targetRot = frontRotation(face);
   focus.cube = index;
   buzz(6);
+  sound.play("lift", { gain: 0.7 });
   publish();
 }
 
@@ -794,6 +798,8 @@ function pick(index, face, line = null) {
   lines[activeLine].push(index);
   layoutTray();
   buzz(8);
+  // The cube takes about a third of a second to reach its place.
+  sound.play("land", { delay: 0.34, gain: 0.9, pan: panOf(cube.targetPos.x) });
 
   // Move on once the line has its syllables.
   const count = lines[activeLine].reduce((sum, c) => sum + syllables(faceText(c)), 0);
@@ -830,6 +836,7 @@ function refuse(message = "") {
     noticeTimer = setTimeout(() => notice.classList.add("hidden"), 2600);
   }
   buzz([8, 50, 8]);
+  sound.play("refuse", { gain: 0.8, vary: 0.05 });
   stage.classList.remove("refuse");
   void stage.offsetWidth;   // restart the flash if it is already running
   stage.classList.add("refuse");
@@ -853,6 +860,7 @@ function returnToBlock(index, delay = 0) {
   lines.forEach((line, i) => { lines[i] = line.filter((c) => c !== index); });
   layoutTray();
   publish();
+  sound.play("land", { delay: delay + 0.32, gain: 0.55, rate: 0.92 });
 }
 
 // ------------------------------------------------- moving a cube between lines
@@ -923,6 +931,7 @@ function endDrag() {
   cube.dragging = false;
   guides.forEach((guide) => guide.classList.remove("refusing"));
   if (touch.refused) refuse(touch.refused);
+  else sound.play("land", { delay: 0.1, gain: 0.8, pan: panOf(cube.targetPos.x) });
   layoutTray();
   buzz(6);
   publish();
@@ -950,6 +959,7 @@ function roll(index, dx, dy) {
   cube.frontFace = front;
   cube.targetRot = frontRotation(front);
   buzz(5);
+  sound.play("land", { delay: 0.12, gain: 0.4, rate: 1.25, pan: panOf(cube.targetPos.x) });
   publish();
 }
 
@@ -988,6 +998,8 @@ function shuffle() {
   spin.y += Math.random() - 0.5;
   idleTime = 0;
   buzz(12);
+  sound.play("shuffle", { gain: 1, vary: 0.06 });
+  sound.patter(10, { delay: 0.25, spread: 0.7, gain: 0.35 });   // the last few settling
 }
 
 /** Blow the lattice apart, or draw it back together. */
@@ -1013,6 +1025,12 @@ function toggleExplode() {
   spin.x += exploded ? 1.2 : -1.2;
   idleTime = 0;
   buzz(exploded ? [10, 30, 16] : 12);
+  if (exploded) {
+    sound.play("explode", { gain: 1, vary: 0.05 });
+  } else {
+    sound.play("gather", { gain: 1, vary: 0.05 });
+    sound.patter(14, { delay: 0.2, spread: 0.55, gain: 0.4 });   // cubes meeting as the block closes
+  }
   explodeButton.classList.toggle("on", exploded);
   explodeButton.setAttribute("aria-label", exploded ? "Reassemble the block" : "Explode the block");
   explodeButton.setAttribute("aria-pressed", String(exploded));
@@ -1122,6 +1140,25 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !about.classList.contains("hidden")) showAbout(false);
 });
 
+// --------------------------------------------------------------------- sound
+
+const soundButton = document.getElementById("sound");
+function showSoundState() {
+  soundButton.classList.toggle("off", sound.isMuted());
+  soundButton.setAttribute("aria-label", sound.isMuted() ? "Turn sound on" : "Turn sound off");
+  soundButton.setAttribute("aria-pressed", String(!sound.isMuted()));
+}
+soundButton.addEventListener("click", () => {
+  sound.setMuted(!sound.isMuted());
+  showSoundState();
+  if (!sound.isMuted()) sound.play("land", { gain: 0.7 });
+});
+showSoundState();
+// Browsers only allow sound once the page has been touched.
+for (const type of ["pointerdown", "keydown"]) {
+  window.addEventListener(type, () => sound.unlock(), { capture: true, passive: true });
+}
+
 // ---------------------------------------------------------------------- boot
 
 guides.forEach((guide, i) => guide.addEventListener("click", () => { activeLine = i; publish(); }));
@@ -1150,7 +1187,7 @@ requestAnimationFrame(frame);
 
 // For tests and debugging from the console.
 window.haikai = {
-  cubes, lines, view, tick, pick, shuffle, compose, clearTray, unfold, setZoom, focusCube, focus, toggleExplode, exploded: () => exploded,
+  cubes, lines, view, tick, pick, shuffle, compose, clearTray, unfold, setZoom, focusCube, focus, toggleExplode, exploded: () => exploded, sound,
   zoom: () => zoom,
   reading: () => reading, composer: () => lastComposer,
   render: () => renderer.render(scene, camera),
