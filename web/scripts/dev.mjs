@@ -22,7 +22,7 @@ createServer(async (req, res) => {
       res.json = (data) => { res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify(data)); return res; };
       return await handler(req, res);
     }
-    const path = normalize(url.pathname === "/" ? "/index.html" : url.pathname);
+    const path = normalize(url.pathname.endsWith("/") ? `${url.pathname}index.html` : url.pathname);
     if (path.includes("..") || /^\/(api|server|scripts|node_modules)\//.test(path)) throw new Error("not served");
     const body = await readFile(join(root, path));
     res.writeHead(200, { "Content-Type": types[extname(path)] ?? "application/octet-stream" });
