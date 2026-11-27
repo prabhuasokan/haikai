@@ -1104,6 +1104,24 @@ async function unfold() {
   publish();
 }
 
+// --------------------------------------------------------------------- about
+
+const about = document.getElementById("about");
+const aboutButton = document.getElementById("about-button");
+const aboutClose = document.getElementById("about-close");
+
+function showAbout(open) {
+  about.classList.toggle("hidden", !open);
+  (open ? aboutClose : aboutButton).focus({ preventScroll: true });
+}
+aboutButton.addEventListener("click", () => showAbout(true));
+aboutClose.addEventListener("click", () => showAbout(false));
+// Tapping the dimmed surround, or pressing Escape, closes it too.
+about.addEventListener("click", (event) => { if (event.target === about) showAbout(false); });
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !about.classList.contains("hidden")) showAbout(false);
+});
+
 // ---------------------------------------------------------------------- boot
 
 guides.forEach((guide, i) => guide.addEventListener("click", () => { activeLine = i; publish(); }));
