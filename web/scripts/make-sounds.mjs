@@ -30,7 +30,12 @@ const film = (prompt, duration = "5") => ({
   input: { prompt, duration, resolution: "480p", aspect_ratio: "16:9", generate_audio: true },
   seconds: Number(duration), rate: 0.3034,
 });
-const effect = (text, seconds, influence = 0.55) => ({
+// The sound-effects model accepts at most 450 characters of description.
+const effect = (text, seconds, influence = 0.55) => {
+  if (text.length > 450) throw new Error(`Sound description is ${text.length} characters; the limit is 450: ${text.slice(0, 60)}...`);
+  return effectJob(text, seconds, influence);
+};
+const effectJob = (text, seconds, influence) => ({
   model: SFX,
   input: { text, duration_seconds: seconds, prompt_influence: influence, output_format: "mp3_44100_192" },
   seconds, rate: 0.002,
@@ -46,7 +51,7 @@ const JOBS = {
 
   // ---- many cubes, as isolated effects
   "shuffle-fx": effect(`About sixty ${CUBE} stirred and tumbled over one another by hand on a felt surface, then settling. A rich, irregular cascade of clacks and clicks that thins out and ends with two or three last ticks. ${MIC}`, 3),
-  "explode-fx": effect(`A tight block of sixty ${CUBE} bursts apart all at once and the cubes scatter outward through the air, knocking each other as they go. A sudden dense crack of many clacks at the start, spreading and thinning into a few stray clicks. ${MIC}`, 3),
+  "explode-fx": effect(`A tight block of sixty dense ivory resin cubes, like heavy dice, bursts apart at once and the cubes scatter outward, knocking each other. A sudden dense crack of many clacks, spreading and thinning into a few stray clicks. ${MIC}`, 3),
   "gather-fx": effect(`Sixty ${CUBE} sliding together from all sides and locking into a tight block. A quick accelerating run of clicks that closes with one firm, satisfying final knock. ${MIC}`, 2.5),
 
   // ---- many cubes, filmed

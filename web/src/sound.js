@@ -7,11 +7,11 @@
 // app works before the recordings exist.
 
 const SOUNDS = {
-  land: ["land-1", "land-2", "land-3"],   // one cube set down among others
+  land: ["land-1"],                       // one cube set down among others (cut from a Seedance film)
   lift: ["lift-1"],                       // one cube leaving the block
   refuse: ["refuse-1"],                   // a cube that will not fit
   shuffle: ["shuffle-1"],                 // the whole block stirred
-  explode: ["explode-1"],                 // the block bursting apart
+  explode: ["explode-1", "explode-2"],    // the block bursting apart: a filmed take and an effect
   gather: ["gather-1"],                   // the cubes locking back together
 };
 
