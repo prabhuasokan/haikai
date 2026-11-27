@@ -52,7 +52,9 @@ client = fake(good);
 await composeHaiku(client, { mood: "tender", anchor: "gift" }).catch(() => {});
 const tenderPrompt = client.calls[0].messages[0].content;
 assert.ok([...SENSUAL].every((w) => !tenderPrompt.includes(`${w}(`)), "no bodily word is offered to a tender haiku");
-assert.match(tenderPrompt, /romantic in an abstract or natural sense/);
+assert.match(tenderPrompt, /no people in it/);
+const { PERSONAL } = await import("../server/haiku.js");
+assert.ok([...PERSONAL].every((w) => !tenderPrompt.includes(` ${w}(`) && !tenderPrompt.includes(`: ${w}(`)), "no word for a person is offered to a tender haiku");
 for (let i = 0; i < 20; i++) {
   client = fake(good);
   await composeHaiku(client, { mood: "sensual" }).catch(() => {});
