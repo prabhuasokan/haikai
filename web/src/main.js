@@ -36,7 +36,10 @@ const randomHomeRotation = () => mul(quat(randomInt(4) * 90, Z), frontRotation(r
 const stage = document.getElementById("stage");
 const canvas = document.getElementById("scene");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+// ?film turns the page into a set for recording: time stands still between frames
+// and a script steps it, so every frame can be captured at full quality.
+const FILM = new URLSearchParams(location.search).has("film");
+renderer.setPixelRatio(FILM ? window.devicePixelRatio || 1 : Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1.0;
@@ -1187,7 +1190,8 @@ function frame(now) {
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+if (FILM) document.body.classList.add("film");
+else requestAnimationFrame(frame);
 
 // For tests and debugging from the console.
 window.haikai = {
@@ -1197,3 +1201,43 @@ window.haikai = {
   render: () => renderer.render(scene, camera),
   text: () => lines.map((line) => line.map(faceText).filter(Boolean).join(" ")),
 };
+
+// --------------------------------------------------------------------- film
+
+if (FILM) {
+  const ripple = document.createElement("div");
+  ripple.id = "film-tap";
+  const curtain = document.createElement("div");
+  curtain.id = "film-curtain";
+  curtain.innerHTML = '<div><p class="mark">haikai</p><p class="kanji" lang="ja">俳諧</p><p class="soon">soon on the App Store</p></div>';
+  stage.append(ripple);
+  document.body.append(curtain);
+
+  window.haikai.film = {
+    camera, scene, spin, FACE_NORMALS,
+    frontRotation, faceText, quat, X, Y, Z,
+    get blockRot() { return blockRot; },
+    set blockRot(q) { blockRot = q; },
+    get blockOrigin() { return blockOrigin(); },
+    /** Advance the world by dt seconds and draw it. */
+    step(dt) {
+      tick(dt);
+      renderer.render(scene, camera);
+    },
+    /** Screen position, in CSS pixels, of a cube. */
+    screenOf(index) {
+      const v = cubes[index].group.getWorldPosition(new THREE.Vector3()).project(camera);
+      return { x: (v.x + 1) / 2 * view.width, y: (1 - v.y) / 2 * view.height };
+    },
+    /** A soft ring where a finger touches. */
+    tap(x, y) {
+      ripple.style.left = `${x}px`;
+      ripple.style.top = `${y}px`;
+      ripple.classList.remove("on");
+      void ripple.offsetWidth;
+      ripple.classList.add("on");
+    },
+    hideInterface(hidden) { stage.classList.toggle("film-bare", hidden); },
+    curtain(state) { curtain.className = state; },   // "", "black" or "card"
+  };
+}

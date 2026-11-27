@@ -54,6 +54,10 @@ const JOBS = {
   "explode-fx": effect(`A tight block of sixty dense ivory resin cubes, like heavy dice, bursts apart at once and the cubes scatter outward, knocking each other. A sudden dense crack of many clacks, spreading and thinning into a few stray clicks. ${MIC}`, 3),
   "gather-fx": effect(`Sixty ${CUBE} sliding together from all sides and locking into a tight block. A quick accelerating run of clicks that closes with one firm, satisfying final knock. ${MIC}`, 2.5),
 
+  // ---- for the teaser
+  "storm": effect(`Hundreds of small dense ivory resin tiles caught in a rising whirlwind, rushing past close to the microphone: a swelling airy whoosh full of fast clattering clicks, building in speed and density for six seconds, then cut off. No music, no voice.`, 7, 0.6),
+  "bed": effect(`A slow, warm, intimate ambient soundscape: a soft low pad and a few distant felt piano notes, gentle and spacious, cinematic and romantic, late at night. No drums, no voice, no sudden sounds.`, 30, 0.6),
+
   // ---- many cubes, filmed
   "shuffle-film": film(`Extreme close-up, locked-off camera, dark burgundy studio backdrop, soft warm light. Two hands sweep through a pile of about sixty ${CUBE} on a dark felt table, tumbling and mixing them, then draw back as the cubes settle. Sound: only the natural, close-miked clatter and clicking of the resin cubes knocking together, rich and detailed. No music, no speech, no narration.`),
   "explode-film": film(`Extreme close-up, locked-off camera, dark burgundy studio backdrop, warm side light. A neat tight block of about sixty ${CUBE} sits on a dark felt table. In one sudden motion the block bursts apart and the cubes fly outward in every direction, tumbling and colliding, then skitter and come to rest. Sound: only the sharp close-miked burst of many resin cubes clacking against each other and scattering, then a few last ticks. No music, no speech, no narration.`),

@@ -451,3 +451,46 @@ nav svg {
   #compose.busy svg, #unfold-button.busy svg { animation: none; }
   #reading span { animation-duration: 0.01s; animation-delay: 0s !important; }
 }
+
+/* ----------------------------------------------------------- film mode (?film) */
+
+body.film #hint { display: none; }
+#film-tap {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-radius: 50%;
+  border: 2px solid rgb(var(--ivory) / 0.85);
+  background: rgb(var(--ivory) / 0.18);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+#film-tap.on { animation: film-tap 0.55s ease-out; }
+@keyframes film-tap {
+  0% { opacity: 0; transform: scale(0.5); }
+  20% { opacity: 1; transform: scale(0.8); }
+  100% { opacity: 0; transform: scale(1.35); }
+}
+#stage.film-bare > :not(#scene) { opacity: 0; transition: opacity 0.7s ease-in; }
+#film-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: #000;
+  color: rgb(var(--ivory));
+  font-family: var(--serif);
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.1s ease-in-out;
+}
+#film-curtain.black, #film-curtain.card { opacity: 1; }
+#film-curtain div { opacity: 0; transform: translateY(8px); transition: opacity 1.4s ease-out 0.2s, transform 1.6s ease-out 0.2s; }
+#film-curtain.card div { opacity: 1; transform: none; }
+#film-curtain .mark { margin: 0; font-size: 44px; font-style: italic; letter-spacing: 5px; text-indent: 5px; }
+#film-curtain .kanji { margin: 6px 0 0; font-size: 17px; letter-spacing: 8px; text-indent: 8px; color: rgb(var(--ivory) / 0.55); }
+#film-curtain .soon { margin: 44px 0 0; font-size: 19px; font-style: italic; letter-spacing: 1.5px; color: rgb(var(--ivory) / 0.8); }
