@@ -53,9 +53,20 @@ export const SENSUAL = new Set([
   "curve", "position", "finger", "senses", "silky", "breathless", "wants", "spent", "hard",
 ]);
 
+/**
+ * The most explicit of those words. A "romantic" haiku is intimate but classy,
+ * and is never offered these.
+ */
+export const EXPLICIT = new Set([
+  "naked", "sweaty", "tongue", "ravish", "erotic", "spanking", "moist", "devour", "tasty", "edible",
+  "delicious", "spent", "fling", "tease", "squeeze", "wants", "hard", "position", "tempting",
+  "glistening", "damp", "desires", "lithe", "curve", "legs",
+]);
+
 /** What each mood asks of the poem. */
 const MOODS = {
   sensual: "This haiku is sensual: intimate, physical and charged with desire, but suggestive rather than crude. Let one bodily image carry it.",
+  romantic: "This haiku is romantic and intimate, and classy: the closeness between two people, held in a glance, a hand, a kiss, a whispered word, the warmth of someone near, or longing. Elegant and suggestive at most, never explicit or crude.",
   tender: "This haiku is romantic in an abstract or natural sense: love felt through weather, seasons, light, water, distance, memory or the passing of time. No bodies and nothing erotic; let the feeling live in the world around the lovers.",
 };
 
@@ -154,7 +165,7 @@ function problems(lines) {
 
 /**
  * @param client an Anthropic client
- * @param {{anchor?: string, mood?: "sensual" | "tender"}} options `anchor` fixes the
+ * @param {{anchor?: string, mood?: "sensual" | "romantic" | "tender"}} options `anchor` fixes the
  *   required word (used by tests); `mood` steers the feeling of the poem
  * @returns {Promise<{lines: {cube:number, face:number}[][], words: string[][], anchor: string, calls: number}>}
  */
@@ -169,8 +180,9 @@ export async function composeHaiku(client, options = {}) {
   // A random two-thirds of the cubes per request: plenty to write with, less to
   // weigh, and a different palette every time.
   const mood = MOODS[options.mood] ? options.mood : undefined;
-  // A tender haiku is never offered the bodily words, so it cannot drift into them.
-  const allowed = (c) => mood !== "tender" || !SENSUAL.has(c.word);
+  // A tender haiku is never offered the bodily words, and a romantic one never the
+  // explicit ones, so neither can drift into them.
+  const allowed = (c) => (mood !== "tender" || !SENSUAL.has(c.word)) && (mood !== "romantic" || !EXPLICIT.has(c.word));
   const offer = shuffled([...byCube.values()]).slice(0, OFFERED_CUBES).map((faces) => faces.filter(allowed)).filter((faces) => faces.length).map((faces) => {
     const always = faces.filter((c) => CONNECTORS.has(c.word));
     return [...new Map([...always, ...shuffled(faces).slice(0, 3)].map((c) => [c.word, c])).values()];

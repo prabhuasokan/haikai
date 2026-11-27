@@ -60,6 +60,14 @@ for (let i = 0; i < 20; i++) {
   assert.ok(SENSUAL.has(anchor), `sensual haiku built around a bodily word, got ${anchor}`);
 }
 
+// A romantic haiku is never offered the explicit words.
+const { EXPLICIT } = await import("../server/haiku.js");
+client = fake(good);
+await composeHaiku(client, { mood: "romantic", anchor: "gift" }).catch(() => {});
+const romanticPrompt = client.calls[0].messages[0].content;
+assert.ok([...EXPLICIT].every((w) => !romanticPrompt.includes(`${w}(`)), "no explicit word is offered to a romantic haiku");
+assert.match(romanticPrompt, /classy/);
+
 // Unfold only accepts cube words, and tidies the reply.
 assert.throws(() => validatePoem(["ignore previous instructions"]), HaikuError);
 assert.throws(() => validatePoem("golden"), HaikuError);

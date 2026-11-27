@@ -1,6 +1,6 @@
 // Collects haiku for the Compose library by calling the deployed composer.
 // Usage: node scripts/collect-haiku.mjs <count> <out.jsonl> [mood] [site]
-//   mood is "sensual" or "tender"; with one, only lines of that mood count.
+//   mood is "sensual", "romantic" or "tender"; with one, only lines of that mood count.
 //   Appends one compose response per line until the file holds <count>, two
 //   requests at a time, backing off when the server says to slow down. Lines
 //   already in the file count, so a stopped run can be resumed.
