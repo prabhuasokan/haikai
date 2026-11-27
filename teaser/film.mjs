@@ -86,6 +86,8 @@ async function shoot(count = 1, perFrame = null) {
   }
 }
 const hold = (seconds, perFrame = null) => shoot(Math.round(seconds * FPS), perFrame);
+/** Hold until an exact moment in the film, so key beats land on the second. */
+const holdUntil = (seconds, perFrame = null) => shoot(Math.max(0, Math.round(seconds * FPS) - frame), perFrame);
 const act = (code, arg) => page.evaluate(new Function("arg", `const H = window.haikai, F = H.film; ${code}`), arg);
 
 /** Show a finger tapping a point on screen. */
@@ -101,50 +103,55 @@ const tapButton = async (selector) => {
 // Let the block assemble off camera, then turn it to a good opening angle.
 await act("for (let i = 0; i < 420; i++) H.tick(1 / 60); F.spin.set(0, 0); F.blockRot = F.quat(16, F.X).multiply(F.quat(-34, F.Y));");
 
-// 1 · Opening, 0–4 s: the block turning slowly in the light, title above. It
+// The rhythm: the block explodes at exactly 15 s and the film ends at 30 s.
+const EXPLODE_AT = 15;
+const END_AT = 30;
+
+// 1 · Opening, 0–3.2 s: the block turning slowly in the light, title above. It
 // starts a little closer and eases back to the app's own framing.
 const drift = "F.spin.set(0.42, Math.sin(F.camera.userData.t = (F.camera.userData.t ?? 0) + dt) * 0.06);";
 const opening = `${drift}
-  const t = F.camera.userData.t, k = Math.min(1, Math.max(0, (t - 2.4) / 1.5));
+  const t = F.camera.userData.t, k = Math.min(1, Math.max(0, (t - 1.8) / 1.3));
   H.setZoom(1.28 - 0.28 * k * k * (3 - 2 * k));`;
-await hold(4.0, opening);
+await hold(3.2, opening);
 
-// 2 · Composing, about 6.5 s.
+// 2 · Composing, about 6.6 s.
 for (const [line, words] of HAIKU.entries()) {
   for (const word of words) {
     await tapCube(word.cube);
     if (word.show === "direct") {
       await act("H.pick(arg.cube, arg.face, arg.line)", { ...word, line });
       cue("land", { delay: 0.34 });
-      await hold(0.36, drift);
+      await hold(0.3, drift);
     } else {
       // Comes forward on another face, is turned to the word, then placed.
       await act("H.focusCube(arg.cube, arg.first)", { cube: word.cube, first: word.show[0] });
       cue("lift");
-      await hold(0.42, drift);
+      await hold(0.36, drift);
       for (const face of [...word.show.slice(1), word.face]) {
         await act("H.cubes[arg.cube].targetRot = F.frontRotation(arg.face)", { cube: word.cube, face });
         cue("land", { gain: 0.35, rate: 1.3 });
-        await hold(0.3, drift);
+        await hold(0.26, drift);
       }
-      await hold(0.12, drift);
+      await hold(0.1, drift);
       await tapCube(word.cube);
       await act("H.pick(arg.cube, arg.face, arg.line)", { ...word, line });
       cue("land", { delay: 0.34 });
-      await hold(0.36, drift);
+      await hold(0.3, drift);
     }
   }
-  await hold(0.14, drift);
+  await hold(0.12, drift);
 }
-await hold(0.5, drift);
+await hold(0.35, drift);
 
-// 3 · Unfold, about 6 s: the reading appears word by word, then rests.
+// 3 · Unfold, until 15 s: the reading appears word by word, then rests.
 await tapButton("#unfold-button");
 await act("H.unfold()");
 await page.waitForFunction(() => window.haikai.reading());
-await hold(5.8, drift);
+console.log(`unfold at ${now().toFixed(2)} s, leaving ${(EXPLODE_AT - now()).toFixed(2)} s to read`);
+await holdUntil(EXPLODE_AT, drift);
 
-// 4 · The storm, about 7 s: the block bursts, the interface falls away, the
+// 4 · The storm, 15–24.6 s: the block bursts, the interface falls away, the
 // cubes whirl faster and faster and the camera flies in through them.
 await tapButton("#explode");
 await act("F.hideInterface(true); H.clearTray(); H.toggleExplode(); H.setZoom(1.25);");
@@ -154,11 +161,11 @@ const storm = `
   const t = (F.camera.userData.storm = (F.camera.userData.storm ?? 0) + dt);
   const ease = (x) => x * x * (3 - 2 * x);
   // Spin builds from a drift to a whirl, with a growing twist about the view axis.
-  const fury = Math.min(1, t / 5);
+  const fury = Math.min(1, t / 6.5);
   F.spin.set(0.8 + fury * fury * 9, Math.sin(t * 1.7) * fury * 2.5);
   F.blockRot = F.quat(fury * fury * 220 * dt, F.Z).multiply(F.blockRot);
   // After a beat the camera pushes in through the cloud and out the far side.
-  const travel = ease(Math.max(0, Math.min(1, (t - 1.2) / 5.6)));
+  const travel = ease(Math.max(0, Math.min(1, (t - 1.6) / 7.2)));
   const c = F.camera, o = F.blockOrigin;
   if (!c.userData.home) c.userData.home = c.position.clone();
   c.near = 0.05; c.fov = 30 + travel * 48; c.updateProjectionMatrix();
@@ -167,17 +174,20 @@ const storm = `
     c.userData.home.y + (o.y - c.userData.home.y) * travel,
     c.userData.home.z + (o.z - 9 - c.userData.home.z) * travel);
   c.lookAt(o.x, o.y, o.z - 30 * travel);
+  // Fade to black, timed by the frame, well before the camera reaches a cube.
+  const dark = Math.max(0, Math.min(1, (t - 7.2) / 1.0));
+  F.fade(dark * dark * (3 - 2 * dark));
 `;
-await hold(1.2, storm);
+await hold(1.4, storm);
 cue("explode", { gain: 0.7, rate: 0.85 });
-await hold(3.7, storm);
-// Fade to black before the camera reaches the nearest cubes.
-await act("F.curtain('black')");
-await hold(1.5, storm);
+await hold(2.4, storm);
+cue("storm");   // the whirlwind, peaking as the camera goes deepest
+await holdUntil(EXPLODE_AT + 8.3, storm);
+await holdUntil(EXPLODE_AT + 10);
 
-// 5 · End card on black, about 4 s.
+// 5 · End card on black, 25–30 s.
 await act("F.curtain('card')");
-await hold(4.2);
+await holdUntil(END_AT);
 
 writeFileSync(join(OUT, "cues.json"), JSON.stringify({ fps: FPS, frames: frame, seconds: now(), stormStart, cues }, null, 2));
 console.log(`${frame} frames, ${now().toFixed(1)} s, ${cues.length} sound cues`);

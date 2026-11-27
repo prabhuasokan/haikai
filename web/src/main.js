@@ -1239,5 +1239,7 @@ if (FILM) {
     },
     hideInterface(hidden) { stage.classList.toggle("film-bare", hidden); },
     curtain(state) { curtain.className = state; },   // "", "black" or "card"
+    /** Set the black curtain's opacity directly, frame by frame. */
+    fade(value) { curtain.style.transition = "none"; curtain.style.opacity = String(value); },
   };
 }

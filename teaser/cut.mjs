@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const OUT = fileURLToPath(new URL("./out/", import.meta.url));
 const WEB = fileURLToPath(new URL("../web/", import.meta.url));
-const { fps, seconds, stormStart, cues } = JSON.parse(readFileSync(join(OUT, "cues.json"), "utf8"));
+const { fps, seconds, cues } = JSON.parse(readFileSync(join(OUT, "cues.json"), "utf8"));
 
 // The same recordings the app plays.
 const FILES = {
@@ -21,10 +21,8 @@ const FILES = {
 };
 
 // Every sound to place: [file, start seconds, gain, playback rate].
-const events = cues.map((c) => [FILES[c.sound], c.at + (c.delay ?? 0), c.gain ?? 1, c.rate ?? 1]);
-// The rushing whirlwind peaks about 3.1 s into its recording; land that on the
-// moment the camera is deepest in the storm.
-events.push([FILES.storm, stormStart + 0.7, 1.1, 1]);
+const events = cues.map((c) => [FILES[c.sound], c.at + (c.delay ?? 0), c.gain ?? (c.sound === "storm" ? 1.1 : 1), c.rate ?? 1]);
+// The storm whoosh is placed by its own cue in film.mjs.
 
 const inputs = [];
 const filters = [];
