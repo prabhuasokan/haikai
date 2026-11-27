@@ -1241,5 +1241,12 @@ if (FILM) {
     curtain(state) { curtain.className = state; },   // "", "black" or "card"
     /** Set the black curtain's opacity directly, frame by frame. */
     fade(value) { curtain.style.transition = "none"; curtain.style.opacity = String(value); },
+    /** Set the end card's words directly, frame by frame: 0 hidden, 1 shown. */
+    card(value) {
+      const words = curtain.firstElementChild;
+      words.style.transition = "none";
+      words.style.opacity = String(value);
+      words.style.transform = `translateY(${(1 - value) * 8}px)`;
+    },
   };
 }

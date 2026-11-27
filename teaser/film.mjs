@@ -183,11 +183,19 @@ cue("explode", { gain: 0.7, rate: 0.85 });
 await hold(2.4, storm);
 cue("storm");   // the whirlwind, peaking as the camera goes deepest
 await holdUntil(EXPLODE_AT + 8.3, storm);
-await holdUntil(EXPLODE_AT + 10);
 
-// 5 · End card on black, 25–30 s.
-await act("F.curtain('card')");
-await holdUntil(END_AT);
+// 5 · A one-second breath of black, then the end card: the words fade in,
+// stay, and fade out again, ending on black.
+const CARD_IN = EXPLODE_AT + 9.2;    // 24.2 s
+const CARD_OUT = END_AT - 2.1;       // 27.9 s: fully gone by 28.7 s, black to 30 s
+await act("F.fade(1); F.card(0)");
+await holdUntil(CARD_IN);
+const card = `
+  const t = (F.camera.userData.card = (F.camera.userData.card ?? 0) + dt);
+  const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  F.card(ease(t / 0.7) * (1 - ease((t - ${(CARD_OUT - CARD_IN).toFixed(2)}) / 0.8)));
+`;
+await holdUntil(END_AT, card);
 
 writeFileSync(join(OUT, "cues.json"), JSON.stringify({ fps: FPS, frames: frame, seconds: now(), stormStart, cues }, null, 2));
 console.log(`${frame} frames, ${now().toFixed(1)} s, ${cues.length} sound cues`);
