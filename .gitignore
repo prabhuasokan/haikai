@@ -7,3 +7,4 @@ node_modules/
 .deploy/
 web/sounds-src/
 web/audition/
+web/library-preview/

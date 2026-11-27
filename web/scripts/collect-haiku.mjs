@@ -1,16 +1,19 @@
 // Collects haiku for the Compose library by calling the deployed composer.
 // Usage: node scripts/collect-haiku.mjs <count> <out.jsonl> [site]
-//   Appends one compose response per line until <count> new ones are saved,
-//   two requests at a time, backing off when the server says to slow down.
+//   Appends one compose response per line until the file holds <count>, two
+//   requests at a time, backing off when the server says to slow down. Lines
+//   already in the file count, so a stopped run can be resumed.
 //   Each call spends API credit on the site's Claude key.
-import { appendFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 
 const [count, out, site = "https://haikai-livid.vercel.app"] = process.argv.slice(2);
 const target = Number(count);
 if (!target || !out) throw new Error("usage: collect-haiku.mjs <count> <out.jsonl> [site]");
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-let saved = 0, misses = 0, tokensIn = 0, tokensOut = 0;
+const already = existsSync(out) ? readFileSync(out, "utf8").split("\n").filter(Boolean).length : 0;
+let saved = already, misses = 0, tokensIn = 0, tokensOut = 0;
+if (already) console.log(`RESUMING with ${already} already saved`);
 const started = Date.now();
 const minutes = () => Math.round((Date.now() - started) / 60000);
 const cost = () => ((tokensIn * 4 + tokensOut * 20) / 1e6).toFixed(2);
@@ -26,7 +29,7 @@ async function worker() {
       const data = await response.json();
       if (!response.ok || !Array.isArray(data.words)) { misses++; await sleep(1_000); continue; }
       if (saved >= target) break;
-      appendFileSync(out, JSON.stringify(data) + "\n");
+      appendFileSync(out, JSON.stringify({ ...data, at: Date.now() }) + "\n");
       saved++;
       tokensIn += data.usage?.input ?? 0;
       tokensOut += data.usage?.output ?? 0;
