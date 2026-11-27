@@ -184,10 +184,10 @@ await hold(2.4, storm);
 cue("storm");   // the whirlwind, peaking as the camera goes deepest
 await holdUntil(EXPLODE_AT + 8.3, storm);
 
-// 5 · A one-second breath of black, then the end card: the words fade in,
-// stay, and fade out again, ending on black.
-const CARD_IN = EXPLODE_AT + 9.2;    // 24.2 s
-const CARD_OUT = END_AT - 2.1;       // 27.9 s: fully gone by 28.7 s, black to 30 s
+// 5 · The end card follows the fade to black within a breath: the words fade
+// in, stay, and fade out again, ending on black.
+const CARD_IN = EXPLODE_AT + 8.4;    // 23.4 s, a fifth of a second after full black
+const CARD_OUT = END_AT - 2.4;       // 27.6 s: fully gone by 28.4 s, black to 30 s
 await act("F.fade(1); F.card(0)");
 await holdUntil(CARD_IN);
 const card = `
