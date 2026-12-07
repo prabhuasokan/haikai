@@ -103,8 +103,8 @@ const tapButton = async (selector) => {
 // Let the block assemble off camera, then turn it to a good opening angle.
 await act("for (let i = 0; i < 420; i++) H.tick(1 / 60); F.spin.set(0, 0); F.blockRot = F.quat(16, F.X).multiply(F.quat(-34, F.Y));");
 
-// The rhythm: the block explodes at exactly 15 s and the film ends at 30 s.
-const EXPLODE_AT = 15;
+// The rhythm: the block explodes at 16 s and the film ends at 30 s.
+const EXPLODE_AT = 16;
 const END_AT = 30;
 
 // 1 · Opening, 0–3.2 s: the block turning slowly in the light, title above. It
@@ -186,8 +186,8 @@ await holdUntil(EXPLODE_AT + 8.3, storm);
 
 // 5 · The end card follows the fade to black within a breath: the words fade
 // in, stay, and fade out again, ending on black.
-const CARD_IN = EXPLODE_AT + 8.4;    // 23.4 s, a fifth of a second after full black
-const CARD_OUT = END_AT - 2.4;       // 27.6 s: fully gone by 28.4 s, black to 30 s
+const CARD_IN = EXPLODE_AT + 8.4;    // 24.4 s, a fifth of a second after full black
+const CARD_OUT = END_AT - 2.0;       // 28 s: fully gone by 28.8 s, black to 30 s
 await act("F.fade(1); F.card(0)");
 await holdUntil(CARD_IN);
 const card = `
